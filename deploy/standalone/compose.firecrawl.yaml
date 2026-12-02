@@ -1,0 +1,36 @@
+# Renders JavaScript in site audits through Firecrawl instead of Context.dev:
+#   export COMPOSE_FILE=deploy/standalone/compose.yaml:deploy/standalone/compose.firecrawl.yaml
+#   docker compose up -d
+# Needs FIRECRAWL_API_KEY in .env, and CONTEXT_API_KEY set to a long random
+# value: OpenSEO sends it to the adapter, which accepts only that token.
+# Each rendered page uses one Firecrawl credit. See render-adapter/README.md.
+services:
+  init:
+    environment:
+      CONTEXT_API_BASE_URL: http://render-adapter:8787
+  render-adapter:
+    # The OpenSEO image ships Node, so nothing else is downloaded.
+    image: ${OPENSEO_IMAGE:-ghcr.io/every-app/open-seo-standalone:latest}
+    entrypoint: [node, /adapter/server.mjs]
+    command: []
+    environment:
+      ADAPTER_TOKEN: ${CONTEXT_API_KEY:?Set CONTEXT_API_KEY in .env to a long random value}
+      FIRECRAWL_API_KEY: ${FIRECRAWL_API_KEY:?Set FIRECRAWL_API_KEY in .env}
+      MAX_CONCURRENCY: ${RENDER_MAX_CONCURRENCY:-10}
+    volumes: [./render-adapter:/adapter:ro]
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
