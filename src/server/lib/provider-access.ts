@@ -117,11 +117,34 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
   return withHeader("Authorization", `Basic ${apiKey}`);
 }
 
+/**
+ * A fetch that sends Context.dev URLs to `baseUrl` instead, keeping the path
+ * and query: another service that answers Context's requests the same way.
+ */
+function withBaseUrl(baseUrl: string, send: typeof fetch): typeof fetch {
+  const base = baseUrl.replace(/\/+$/, "");
+  return (input, init) => {
+    const url = new URL(
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url,
+    );
+    return send(base + url.pathname + url.search, init);
+  };
+}
+
 /** A fetch that reaches Context.dev authenticated, or null without a key. */
 export async function getContextFetch(): Promise<typeof fetch | null> {
   if (await isBehindEveryAppGateway()) return gatewayFetch("context");
   const apiKey = await getOptionalEnvValue("CONTEXT_API_KEY");
-  return apiKey ? withHeader("Authorization", `Bearer ${apiKey}`) : null;
+  if (!apiKey) return null;
+  const withKey = withHeader("Authorization", `Bearer ${apiKey}`);
+  // A self-hoster's own renderer (in front of Firecrawl, a headless browser)
+  // that speaks Context's API; unset means Context.dev itself.
+  const baseUrl = await getOptionalEnvValue("CONTEXT_API_BASE_URL");
+  return baseUrl ? withBaseUrl(baseUrl, withKey) : withKey;
 }
 
 const KEY_ENV: Record<OpenSeoProvider, string> = {

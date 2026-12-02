@@ -18,7 +18,9 @@ through `CONTEXT_API_KEY`. The option works when either exists:
   `CONTEXT_API_KEY` adds the Context fallback on the operator's Context account.
 - **Docker and legacy Wrangler installs:** no browser. The option works only
   with `CONTEXT_API_KEY`; otherwise the toggle is shown disabled with a setup
-  note.
+  note. `CONTEXT_API_BASE_URL` points those calls at another service that
+  answers Context's request, which then receives the key as its token. Behind
+  an Every App gateway it is ignored: the gateway's binding reaches Context.
 - **Local development:** `AUDIT_BROWSER_RENDERING=true` attaches a remote
   Browser Run binding to the audit worker (needs `wrangler login`).
 

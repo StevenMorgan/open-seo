@@ -11,6 +11,8 @@ declare namespace Cloudflare {
     // Context.dev key: the rendering fallback when Browser Run fails or is
     // blocked, and the only renderer on Docker.
     CONTEXT_API_KEY?: string;
+    // Optional base URL of another service that answers Context's requests.
+    CONTEXT_API_BASE_URL?: string;
     OAUTH_KV: KVNamespace;
 
     // Durable Object backing the SAM in-app agent (see wrangler.jsonc).

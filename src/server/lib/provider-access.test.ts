@@ -49,6 +49,28 @@ describe("provider access with the deployment's own keys", () => {
     expect(await hasProviderAccess("context")).toBe(true);
   });
 
+  it("sends Context.dev calls to CONTEXT_API_BASE_URL with the key", async () => {
+    Object.assign(workerEnv, {
+      AUTH_MODE: "password",
+      CONTEXT_API_KEY: "renderer-token",
+      CONTEXT_API_BASE_URL: "http://render-adapter:8787/",
+    });
+    fetchMock.mockResolvedValue(new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const contextFetch = await getContextFetch();
+    await contextFetch?.(
+      new URL(
+        "https://api.context.dev/v1/web/scrape/html?url=https%3A%2F%2Fa.test",
+      ),
+    );
+
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(
+      "http://render-adapter:8787/v1/web/scrape/html?url=https%3A%2F%2Fa.test",
+    );
+    expect(lastAuthorization()).toBe("Bearer renderer-token");
+  });
+
   it("has no Context.dev fetch without its key", async () => {
     workerEnv.AUTH_MODE = "local_noauth";
     expect(await getContextFetch()).toBeNull();
