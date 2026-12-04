@@ -7,6 +7,10 @@ import {
   Spinner,
   type GridSort,
 } from "@/client/components/optic";
+import {
+  queryTargetColumn,
+  useQueryTargets,
+} from "@/client/features/keyword-targets/queryTargets";
 import type { getSearchPerformanceTable } from "@/serverFunctions/searchPerformance";
 import {
   dimensionColumns,
@@ -68,9 +72,20 @@ export function DimensionTable({
   onOpen: (selection: DetailSelection) => void;
 }) {
   const [sort, setSort] = useState<GridSort>({ field: "clicks", dir: "desc" });
+  const targetOf = useQueryTargets();
   const columns = useMemo(
-    () => dimensionColumns(dimension, showPosition),
-    [dimension, showPosition],
+    () =>
+      dimensionColumns(
+        dimension,
+        showPosition,
+        dimension === "query" && targetOf
+          ? queryTargetColumn<SearchPerformanceTableRow>(
+              targetOf,
+              (row) => row.key,
+            )
+          : null,
+      ),
+    [dimension, showPosition, targetOf],
   );
   const data = query.data?.connected ? query.data : null;
   const rows = useMemo(

@@ -89,6 +89,8 @@ function PageKey({ url }: { url: string }) {
 export function dimensionColumns(
   dimension: "query" | "page",
   showPosition: boolean,
+  /** Keyword target pages: a Target page column for queries. */
+  targetColumn?: GridColumn<SearchPerformanceTableRow> | null,
 ): GridColumn<SearchPerformanceTableRow>[] {
   return [
     {
@@ -104,6 +106,7 @@ export function dimensionColumns(
           <PageKey url={row.key} />
         ),
     },
+    ...(targetColumn ? [targetColumn] : []),
     {
       id: "clicks",
       header: "Clicks",
@@ -162,7 +165,10 @@ export function dimensionColumns(
   ];
 }
 
-export function opportunityColumns(): GridColumn<OpportunityRow>[] {
+export function opportunityColumns(
+  /** Keyword target pages: the query's target, flagged when it isn't the page shown. */
+  targetColumn?: GridColumn<OpportunityRow> | null,
+): GridColumn<OpportunityRow>[] {
   return [
     {
       id: "query",
@@ -182,6 +188,7 @@ export function opportunityColumns(): GridColumn<OpportunityRow>[] {
       help: "Your best-ranking page for the query",
       cell: (row) => <PageLink url={row.page} />,
     },
+    ...(targetColumn ? [targetColumn] : []),
     {
       id: "impressions",
       header: "Impressions",

@@ -6,6 +6,10 @@ import {
   Pager,
   type GridSort,
 } from "@/client/components/optic";
+import {
+  queryTargetColumn,
+  useQueryTargets,
+} from "@/client/features/keyword-targets/queryTargets";
 import { SEARCH_PERFORMANCE_PAGE_SIZES } from "@/types/schemas/search-performance";
 import {
   opportunityColumns,
@@ -50,7 +54,20 @@ export function Opportunities({
     field: "impressions",
     dir: "desc",
   });
-  const columns = useMemo(() => opportunityColumns(), []);
+  const targetOf = useQueryTargets();
+  const columns = useMemo(
+    () =>
+      opportunityColumns(
+        targetOf
+          ? queryTargetColumn<OpportunityRow>(
+              targetOf,
+              (row) => row.query,
+              (row) => row.page,
+            )
+          : null,
+      ),
+    [targetOf],
+  );
   const sorted = useMemo(
     () => sortRows(rows, sort, opportunityValue),
     [rows, sort],

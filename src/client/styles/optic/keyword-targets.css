@@ -359,3 +359,19 @@
   gap: 8px;
   color: var(--o-ink-3);
 }
+
+/* GSC Insights: a query's target page, flagged when another page shows. */
+.kt-query-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--o-ink-2);
+}
+.kt-query-target svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--o-warn);
+}
