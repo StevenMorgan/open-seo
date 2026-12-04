@@ -25,7 +25,7 @@ import {
 } from "./DashboardAgentCard";
 import { WorkspaceMergeBanner } from "./WorkspaceMergeBanner";
 import { SearchPanel } from "./SearchPanel";
-import { Ga4Card } from "./Ga4Card";
+import { Ga4Card, type TrafficView } from "./Ga4Card";
 import { RankingsPanel } from "./RankingsPanel";
 import { SiteHealthPanel } from "./SiteHealthPanel";
 import { DashboardLinkActivity } from "./DashboardLinkActivity";
@@ -50,10 +50,15 @@ export function DashboardPage({
   projectId,
   tab = "overview",
   onTabChange,
+  traffic,
+  onTrafficChange,
 }: {
   projectId: string;
   tab?: Tab;
   onTabChange: (tab: Tab) => void;
+  /** The Organic traffic card's range and grouping. */
+  traffic: TrafficView;
+  onTrafficChange: (update: TrafficView) => void;
 }) {
   const activationQuery = useQuery({
     queryKey: ["dashboardActivation", projectId],
@@ -179,7 +184,12 @@ export function DashboardPage({
               siteUrl={activation.gsc.siteUrl}
             />
             {ga4Connected || !activation.ga4.cardDismissedAt ? (
-              <Ga4Card projectId={projectId} connected={ga4Connected} />
+              <Ga4Card
+                projectId={projectId}
+                connected={ga4Connected}
+                view={traffic}
+                onViewChange={onTrafficChange}
+              />
             ) : null}
             <RankingsPanel projectId={projectId} domain={activation.domain} />
             <SiteHealthPanel

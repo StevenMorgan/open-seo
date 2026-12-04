@@ -1,6 +1,16 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cssVars, fmtInt } from "@/client/components/optic";
+import {
+  formatPoint,
+  partialNote,
+  splitPartialEnds,
+} from "@/client/features/search-performance/chartMath";
+import {
+  isPartial,
+  type Period,
+  type TimeGrouping,
+} from "@/shared/time-grouping";
 
 type Series = {
   key: string;
@@ -10,7 +20,8 @@ type Series = {
   format?: (value: number) => string;
 };
 
-type Point = { date: string } & Record<string, string | number | null>;
+/** A day, or a week or month of days with its `period`. */
+type Point = { date: string; period?: Period } & Record<string, unknown>;
 
 const H = 100;
 
@@ -31,18 +42,22 @@ function value(point: Point | undefined, key: string) {
 }
 
 /**
- * Daily lines, one per series, each on its own scale so a small series stays
- * readable beside a large one. Hover or arrow keys show the day's exact values
- * in a glass tooltip; a hairline marks the day.
+ * Lines by day, week or month, one per series, each on its own scale so a
+ * small series stays readable beside a large one. A part week or month at
+ * either end is drawn faint with a ringed point. Hover or arrow keys show the
+ * point's exact values in a glass tooltip; a hairline marks it.
  */
 export function TrendLines({
   series,
   data,
   label,
+  grouping = "day",
 }: {
   series: Series[];
   data: Point[];
   label: string;
+  /** What each point is, for the tooltip's note on a part week or month. */
+  grouping?: TimeGrouping;
 }) {
   const [active, setActive] = useState(-1);
   const [tipAt, setTipAt] = useState<{ x: number; y: number } | null>(null);
@@ -79,13 +94,16 @@ export function TrendLines({
   const point = active >= 0 ? data[active] : undefined;
   const first = data[0];
   const last = data[count - 1];
+  const lastDay = last.period?.end ?? last.date;
+  const partial = data.map((p) => (p.period ? isPartial(p.period) : false));
+  const note = partialNote(point?.period);
 
   return (
     <div
       className="o-dash-chart"
       tabIndex={0}
       role="img"
-      aria-label={`${label}, ${day(first.date)} to ${day(last.date)}.`}
+      aria-label={`${label}, ${day(first.date)} to ${day(lastDay)}.`}
       onKeyDown={(event) => {
         const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
         if (!step) return;
@@ -126,21 +144,41 @@ export function TrendLines({
             d={`M0 ${H} ${data.map((_, i) => `L${x(i)} ${y(series[0].key, i)}`).join(" ")} L100 ${H} Z`}
             fill={`url(#dash-fill-${series[0].key})`}
           />
-          {series.map((s) => (
-            <path
-              key={s.key}
-              d={data
-                .map((_, i) => `${i === 0 ? "M" : "L"}${x(i)} ${y(s.key, i)}`)
-                .join(" ")}
-              fill="none"
-              stroke={s.color}
-              strokeWidth={1.75}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
+          {series.flatMap((s) => {
+            const line = splitPartialEnds(
+              data.map((_, i) => ({ x: x(i), y: y(s.key, i) })),
+              partial,
+            );
+            return [line.whole, line.ends].map((d, part) => (
+              <path
+                key={`${s.key}-${part}`}
+                d={d}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={1.75}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+                opacity={part === 1 ? 0.4 : undefined}
+              />
+            ));
+          })}
         </svg>
+        {series.flatMap((s) =>
+          data.map((_, i) =>
+            partial[i] && i !== active ? (
+              <i
+                key={`part-${s.key}-${i}`}
+                className="o-dash-dot o-dash-part"
+                style={{
+                  left: `${x(i)}%`,
+                  top: `${y(s.key, i)}%`,
+                  ...cssVars({ "--c": s.color }),
+                }}
+              />
+            ) : null,
+          ),
+        )}
         {point ? (
           <>
             <i className="o-dash-hair" style={{ left: `${x(active)}%` }} />
@@ -160,7 +198,7 @@ export function TrendLines({
       </div>
       <div className="o-dash-xaxis" aria-hidden>
         <span>{day(first.date)}</span>
-        <span>{day(last.date)}</span>
+        <span>{day(lastDay)}</span>
       </div>
       {typeof document !== "undefined"
         ? createPortal(
@@ -177,7 +215,9 @@ export function TrendLines({
             >
               {point ? (
                 <>
-                  <span className="o-t-m">{day(point.date, true)}</span>
+                  <span className="o-t-m">
+                    {point.period ? formatPoint(point) : day(point.date, true)}
+                  </span>
                   {series.map((s) => (
                     <span key={s.key} className="o-dash-tip-row">
                       <i
@@ -188,6 +228,11 @@ export function TrendLines({
                       <b>{(s.format ?? fmtInt)(value(point, s.key))}</b>
                     </span>
                   ))}
+                  {note ? (
+                    <span className="o-t-m o-dash-tip-note">
+                      Part {grouping}: {note}
+                    </span>
+                  ) : null}
                 </>
               ) : null}
             </div>,
