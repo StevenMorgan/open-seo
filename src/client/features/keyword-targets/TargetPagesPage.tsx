@@ -134,7 +134,7 @@ export function TargetPagesPage({
         <Panel className="o-results" labelledBy="kt-pages-title">
           <PanelHead
             id="kt-pages-title"
-            title="Pages"
+            title="Target pages"
             count={
               hasTargets && targets.data
                 ? `${fmtInt(pages.length)} ${pages.length === 1 ? "page" : "pages"} · ${fmtInt(targets.data.targets.length)} keywords`

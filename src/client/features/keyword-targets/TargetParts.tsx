@@ -90,28 +90,6 @@ export function rankStatusText(check: {
   return label;
 }
 
-/** One device's Rank Tracking status; the ranking page shows on hover. */
-export function RankStatusLabel({
-  check,
-  device,
-}: {
-  check: {
-    status: RankStatus;
-    position: number | null;
-    rankingUrl: string | null;
-  };
-  device?: string;
-}) {
-  const meta = RANK_STATUS[check.status];
-  return (
-    <StatusLabel
-      tone={meta.tone}
-      label={device ? `${device} ${meta.label.toLowerCase()}` : meta.label}
-      title={rankStatusText(check)}
-    />
-  );
-}
-
 /**
  * A keyword's target page as a table cell: its path (with a star for the
  * page's primary keyword), or a quiet "Set target". Clicking either edits.
