@@ -67,6 +67,10 @@ type GscComparison =
   | GscUnavailable
   | {
       ok: true;
+      /** Days in each window. Less than the requested window when Search
+       *  Console's lag cuts the after window short: the before window is
+       *  shortened to match, so both sides cover the same number of days. */
+      days: number;
       before: GscWindow;
       /** Null when Search Console has no days after the checkpoint yet. */
       after: GscWindow | null;
@@ -75,15 +79,25 @@ type GscComparison =
         targetUrl: string;
         before: GscSide | null;
         after: GscSide | null;
-        /** after − before on the target page; a negative position change is
-         *  an improvement. */
+        /** after − before on the target page (not the keyword's totals); a
+         *  negative position change is an improvement. */
         change: {
           position: number | null;
-          clicks: number | null;
-          impressions: number | null;
+          targetClicks: number | null;
+          targetImpressions: number | null;
         };
       }[];
     };
+
+function daysInWindow(window: GscWindow): number {
+  return (
+    Math.round(
+      (Date.parse(`${window.endDate}T00:00:00Z`) -
+        Date.parse(`${window.startDate}T00:00:00Z`)) /
+        DAY_MS,
+    ) + 1
+  );
+}
 
 async function compareGsc(
   projectId: string,
@@ -92,10 +106,6 @@ async function compareGsc(
   targets: KeywordTargetView[],
 ): Promise<GscComparison> {
   const lagEnd = resolveDateRange({}).endDate;
-  const before = {
-    startDate: shiftDate(checkpointDate, -windowDays),
-    endDate: shiftDate(checkpointDate, -1),
-  };
   const afterEnd = shiftDate(checkpointDate, windowDays - 1);
   const after =
     checkpointDate <= lagEnd
@@ -104,6 +114,11 @@ async function compareGsc(
           endDate: afterEnd < lagEnd ? afterEnd : lagEnd,
         }
       : null;
+  const days = after ? daysInWindow(after) : windowDays;
+  const before = {
+    startDate: shiftDate(checkpointDate, -days),
+    endDate: shiftDate(checkpointDate, -1),
+  };
 
   const result = await GscTargetCheckService.checkTargetsOverWindows(
     projectId,
@@ -117,6 +132,7 @@ async function compareGsc(
 
   return {
     ok: true,
+    days,
     before,
     after,
     keywords: targets.map((target) => {
@@ -132,8 +148,8 @@ async function compareGsc(
             a?.position != null && b?.position != null
               ? round(a.position - b.position)
               : null,
-          clicks: a && b ? a.targetClicks - b.targetClicks : null,
-          impressions:
+          targetClicks: a && b ? a.targetClicks - b.targetClicks : null,
+          targetImpressions:
             a && b ? a.targetImpressions - b.targetImpressions : null,
         },
       };

@@ -135,9 +135,13 @@ async function runComparison(
     if (!comparison.gsc.ok) {
       lines.push(`Search Console: ${comparison.gsc.message}`);
     } else {
-      const { before, after } = comparison.gsc;
+      const { before, after, days } = comparison.gsc;
+      const shortened =
+        days < comparison.windowDays
+          ? ` Both windows are ${days} days: Search Console's data lag cut the after window short, so the before window was shortened to match.`
+          : "";
       lines.push(
-        `Search Console: before ${before.startDate}→${before.endDate}; after ${after ? `${after.startDate}→${after.endDate}` : "no data yet"}.`,
+        `Search Console: before ${before.startDate}→${before.endDate}; after ${after ? `${after.startDate}→${after.endDate}` : "no data yet"}.${shortened}`,
         formatMcpTable(comparison.gsc.keywords.slice(0, CHECK_ROW_LIMIT), [
           { header: "keyword", value: (row) => row.keyword },
           {
@@ -150,8 +154,14 @@ async function runComparison(
             value: (row) => row.after?.position,
             format: positionCell,
           },
-          { header: "clicks Δ", value: (row) => row.change.clicks },
-          { header: "impr. Δ", value: (row) => row.change.impressions },
+          {
+            header: "target clicks Δ",
+            value: (row) => row.change.targetClicks,
+          },
+          {
+            header: "target impr. Δ",
+            value: (row) => row.change.targetImpressions,
+          },
           {
             header: "status before/after",
             value: (row) =>
