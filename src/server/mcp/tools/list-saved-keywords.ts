@@ -19,6 +19,14 @@ const savedKeywordOutputSchema = z.looseObject({
   competition: z.number().nullable(),
   intent: z.string().nullable(),
   tags: z.array(z.string()),
+  target: z
+    .looseObject({
+      url: z.string(),
+      isPrimary: z.boolean(),
+      notes: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 
 function toMcpRow(
@@ -33,6 +41,7 @@ function toMcpRow(
     competition: row.competition,
     intent: row.intent,
     tags: row.tags.map((tag) => tag.name),
+    target: row.target ?? null,
   };
 }
 
@@ -57,6 +66,21 @@ const inputSchema = {
     .union([z.literal(50), z.literal(100), z.literal(250)])
     .optional()
     .describe("Maximum rows to return. Defaults to 100."),
+  targetUrl: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2048)
+    .optional()
+    .describe(
+      "Only keywords whose target page is this URL (trailing slash, www and tracking parameters don't matter).",
+    ),
+  hasTarget: z
+    .boolean()
+    .optional()
+    .describe(
+      "true: only keywords with a target page; false: only keywords without one.",
+    ),
 } as const;
 
 export const listSavedKeywordsTool = {
@@ -64,7 +88,7 @@ export const listSavedKeywordsTool = {
   config: {
     title: "List saved keywords",
     description:
-      "List the keywords saved to a project, with cached search volume, difficulty, CPC, and tags when available. Filter by tag when the user asks for a saved segment; multiple tags match any of them. Uses no credits. To delete rows, pass their saved-keyword IDs to remove_saved_keywords; for fresh metrics, use get_keyword_metrics.",
+      "List the keywords saved to a project, with cached search volume, difficulty, CPC, tags and target page when available. Filter by tag when the user asks for a saved segment (multiple tags match any of them), or by target page with targetUrl or hasTarget. Uses no credits. To delete rows, pass their saved-keyword IDs to remove_saved_keywords; for fresh metrics, use get_keyword_metrics.",
     inputSchema,
     outputSchema: z.looseObject({
       rows: z.array(savedKeywordOutputSchema),
@@ -87,6 +111,10 @@ export const listSavedKeywordsTool = {
           projectId: args.projectId,
           search: args.search,
           tagNames: args.tags,
+          ...(args.targetUrl ? { targetUrl: args.targetUrl } : {}),
+          ...(args.hasTarget !== undefined
+            ? { hasTarget: args.hasTarget }
+            : {}),
           page: 1,
           pageSize: args.limit ?? 100,
           sort: "createdAt",
@@ -94,7 +122,10 @@ export const listSavedKeywordsTool = {
         });
       const text =
         rows.length === 0
-          ? args.search || args.tags?.length
+          ? args.search ||
+            args.tags?.length ||
+            args.targetUrl ||
+            args.hasTarget !== undefined
             ? "No saved keywords match this search or tag filter. Call again without it to see every saved keyword."
             : "No saved keywords yet."
           : `Saved keywords (${rows.length} of ${totalCount}):\n` +
@@ -104,7 +135,10 @@ export const listSavedKeywordsTool = {
                   row.tags.length > 0
                     ? `  tags:${row.tags.map((tag) => tag.name).join(",")}`
                     : "";
-                return `- ${row.keyword}  id:${row.id}  vol:${row.searchVolume ?? "?"}  kd:${row.keywordDifficulty ?? "?"}  cpc:${row.cpc != null ? `$${row.cpc.toFixed(2)}` : "?"}${tagText}`;
+                const targetText = row.target
+                  ? `  target:${row.target.url}${row.target.isPrimary ? " (primary)" : ""}`
+                  : "";
+                return `- ${row.keyword}  id:${row.id}  vol:${row.searchVolume ?? "?"}  kd:${row.keywordDifficulty ?? "?"}  cpc:${row.cpc != null ? `$${row.cpc.toFixed(2)}` : "?"}${tagText}${targetText}`;
               })
               .join("\n");
       return mcpResponse({

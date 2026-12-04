@@ -34,7 +34,7 @@ import {
   resolveKeywordDataLanguage,
   resolveMarket,
 } from "@/shared/keyword-locations";
-import { getLatestResults } from "./rankTrackingResults";
+import { getLatestResultsWithTargets } from "@/server/features/keyword-targets/services/rankTargetCheck";
 import { toRankTrackingTimestamp } from "@/server/features/rank-tracking/rankTrackingTimestamps";
 import { RankTrackingKeywordService } from "./RankTrackingKeywordService";
 
@@ -392,7 +392,7 @@ async function getConfigs(projectId: string, projectDomain: string | null) {
 
 async function getTracker(configId: string, projectId: string) {
   const config = await getValidatedConfig(configId, projectId);
-  const results = await getLatestResults(configId, projectId);
+  const results = await getLatestResultsWithTargets(config, projectId);
   return { config, results };
 }
 

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   getRankTrackers: vi.fn(),
 }));
 
+vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
     getAccessibleProject: mocks.getAccessibleProject,

@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { KeywordResearchRepository } from "@/server/features/keywords/repositories/KeywordResearchRepository";
+import { KeywordTargetService } from "@/server/features/keyword-targets/services/KeywordTargetService";
 import { AppError } from "@/server/lib/errors";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { formatCount } from "@/shared/format";
@@ -192,6 +193,7 @@ export async function getSavedKeywords(input: GetSavedKeywordsInput): Promise<{
     maxDifficulty: input.maxDifficulty,
     tagIds: input.tagIds,
     tagNames: input.tagNames,
+    targetCondition: KeywordTargetService.savedKeywordTargetCondition(input),
     page: input.page,
     pageSize: input.pageSize,
     sort: input.sort,
@@ -199,7 +201,10 @@ export async function getSavedKeywords(input: GetSavedKeywordsInput): Promise<{
   });
 
   return {
-    rows: mapSavedKeywordRows(result.rows),
+    rows: await KeywordTargetService.attachSavedKeywordTargets(
+      input.projectId,
+      mapSavedKeywordRows(result.rows),
+    ),
     totalCount: result.totalCount,
     tags: mapSavedKeywordTags(result.tags),
   };
@@ -221,11 +226,17 @@ export async function exportSavedKeywords(
     maxDifficulty: input.maxDifficulty,
     tagIds: input.tagIds,
     tagNames: input.tagNames,
+    targetCondition: KeywordTargetService.savedKeywordTargetCondition(input),
     sort: input.sort,
     order: input.order,
   });
 
-  return { rows: mapSavedKeywordRows(result.rows) };
+  return {
+    rows: await KeywordTargetService.attachSavedKeywordTargets(
+      input.projectId,
+      mapSavedKeywordRows(result.rows),
+    ),
+  };
 }
 
 export async function updateSavedKeywordTags(

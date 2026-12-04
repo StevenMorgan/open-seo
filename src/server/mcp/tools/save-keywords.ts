@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
+import { KeywordTargetService } from "@/server/features/keyword-targets/services/KeywordTargetService";
 import { AppError } from "@/server/lib/errors";
 import { mcpResponse } from "@/server/mcp/formatters";
 import { buildProjectMeta } from "@/server/mcp/context";
@@ -13,6 +14,10 @@ import {
   projectIdSchema,
 } from "@/server/mcp/schemas";
 import { savedKeywordMetricSchema } from "@/types/schemas/keywords";
+import {
+  formatTargetWriteResult,
+  targetWriteOutputSchema,
+} from "@/server/mcp/tools/keyword-target-tools";
 
 const inputSchema = {
   projectId: projectIdSchema,
@@ -43,6 +48,15 @@ const inputSchema = {
     ),
   locationCode: locationCodeSchema.optional(),
   languageCode: languageCodeSchema.optional(),
+  targetUrl: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2048)
+    .optional()
+    .describe(
+      "Optional target page for every keyword in the call: the page on the project's domain that should rank for them. Replaces each keyword's current target in this market.",
+    ),
 } as const;
 
 type Args = z.infer<z.ZodObject<typeof inputSchema>>;
@@ -62,6 +76,7 @@ export const saveKeywordsTool = {
       tagMode: z.enum(["append", "replace"]),
       locationCode: z.number(),
       languageCode: z.string(),
+      targets: targetWriteOutputSchema.nullable().optional(),
       ...optionalMetaOutputSchema,
     }),
     annotations: {
@@ -90,6 +105,15 @@ export const saveKeywordsTool = {
       locationCode,
       languageCode,
     });
+    const targets = args.targetUrl
+      ? await KeywordTargetService.setTargetForKeywords(
+          context.project,
+          { locationCode, languageCode },
+          args.keywords,
+          args.targetUrl,
+          "mcp",
+        )
+      : null;
 
     const tagText =
       args.tags && args.tags.length > 0
@@ -106,7 +130,7 @@ export const saveKeywordsTool = {
         : " If the user wants their rankings tracked, add_rank_tracking_keywords adds them to a tracker.";
 
     return mcpResponse({
-      text: `Saved ${args.keywords.length} keyword(s)${tagText} to project ${args.projectId}.${modeText}${trackingText}`,
+      text: `Saved ${args.keywords.length} keyword(s)${tagText} to project ${args.projectId}.${modeText}${targets ? ` ${formatTargetWriteResult(targets)}` : ""}${trackingText}`,
       meta: buildProjectMeta(
         context,
         args.projectId,
@@ -120,6 +144,7 @@ export const saveKeywordsTool = {
         tagMode: args.tagMode ?? "append",
         locationCode,
         languageCode,
+        targets,
       },
     });
   }),

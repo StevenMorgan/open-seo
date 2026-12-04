@@ -14,6 +14,7 @@ import {
 } from "@/types/schemas/keywords";
 import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
 import { KeywordSuggestionService } from "@/server/features/keywords/services/KeywordSuggestionService";
+import { KeywordTargetService } from "@/server/features/keyword-targets/services/KeywordTargetService";
 import { recordResearchStep } from "@/server/features/activation/researchActivation";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import { resolveMarket } from "@/shared/keyword-locations";
@@ -49,12 +50,27 @@ export const saveKeywords = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(saveKeywordsSchema)
   .handler(async ({ data, context }) => {
-    return KeywordResearchService.saveKeywords({
+    const market = resolveMarket(data, context.project);
+    const result = await KeywordResearchService.saveKeywords({
       ...data,
-      ...resolveMarket(data, context.project),
+      ...market,
       projectId: context.projectId,
       organizationId: context.organizationId,
     });
+    return {
+      ...result,
+      // Keyword target pages: rejected rows (e.g. off-domain) are reported,
+      // not thrown, since the keywords are already saved.
+      targets: data.targetUrl
+        ? await KeywordTargetService.setTargetForKeywords(
+            context.project,
+            market,
+            data.keywords,
+            data.targetUrl,
+            "user",
+          )
+        : null,
+    };
   });
 
 export const getSavedKeywords = createServerFn({ method: "POST" })

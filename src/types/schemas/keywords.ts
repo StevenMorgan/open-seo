@@ -81,6 +81,8 @@ export const saveKeywordsSchema = z
     tags: z.array(savedKeywordTagSchema).max(20).optional(),
     tagMode: z.enum(["append", "replace"]).optional(),
     metrics: z.array(savedKeywordMetricSchema).max(500).optional(),
+    // Target page for every keyword in the call (keyword target pages).
+    targetUrl: z.string().trim().min(1).max(2048).optional(),
   })
   .refine(
     (value) => value.tagMode !== "replace" || (value.tags?.length ?? 0) > 0,
@@ -113,6 +115,9 @@ export const getSavedKeywordsSchema = z.object({
   pageSize: savedKeywordPageSizeSchema.default(50),
   sort: z.enum(savedKeywordSortFields).default("createdAt"),
   order: z.enum(sortDirs).default("desc"),
+  // Keyword target pages filters: any target, none, or a target on this page.
+  hasTarget: z.boolean().optional(),
+  targetUrl: z.string().trim().min(1).max(2048).optional(),
 });
 
 /**

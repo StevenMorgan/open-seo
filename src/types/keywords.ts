@@ -36,6 +36,8 @@ export type SavedKeywordRow = {
   monthlySearches: MonthlySearch[];
   fetchedAt: string | null;
   tags: SavedKeywordTag[];
+  /** The keyword target page in this market (null: none set). */
+  target?: { url: string; isPrimary: boolean; notes: string | null } | null;
 };
 
 export type SavedKeywordTag = {

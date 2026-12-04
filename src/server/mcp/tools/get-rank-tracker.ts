@@ -50,6 +50,19 @@ const RANK_RESULT_COLUMNS: McpTableColumn<unknown>[] = [
       readPath(row, "desktop", "rankingUrl") ??
       readPath(row, "mobile", "rankingUrl"),
   },
+  { header: "target", value: (row) => readPath(row, "target", "url") },
+  {
+    header: "target status (desktop/mobile)",
+    value: (row) =>
+      [
+        readPath(row, "targetStatus", "desktop"),
+        readPath(row, "targetStatus", "mobile"),
+      ]
+        .filter(
+          (status) => typeof status === "string" && status !== "no_target",
+        )
+        .join("/") || null,
+  },
   { header: "google serp", value: (row) => readPath(row, "googleSerpUrl") },
 ];
 
@@ -163,7 +176,7 @@ export const getRankTrackerTool = {
   config: {
     title: "Get rank tracker",
     description:
-      "Read a project's rank trackers and their latest Google positions. Without trackerId, lists every tracker in the project. With trackerId, returns its config and a page of the latest keyword positions, pinned keywords first, each with the trackingKeywordId used for removals and pins and a googleSerpUrl that opens a live Google search for the keyword in its market; use offset and limit for more keywords. lastCheckedAt shows how fresh a position is. A null position means the domain was not found in the results the check returned, which can be fewer than serpDepth, so it does not prove the domain ranks below serpDepth. Uses no credits. When no tracker exists, use create_rank_tracker; to manage one, use add_rank_tracking_keywords, remove_rank_tracking_keywords, pin_rank_tracking_keywords, or run_rank_tracker; for positions over time, use get_rank_history.",
+      "Read a project's rank trackers and their latest Google positions. Without trackerId, lists every tracker in the project. With trackerId, returns its config and a page of the latest keyword positions, pinned keywords first, each with the trackingKeywordId used for removals and pins, its target page and per-device target status (on_target, other_page, not_ranking, not_checked, no_target), and a googleSerpUrl that opens a live Google search for the keyword in its market; use offset and limit for more keywords. lastCheckedAt shows how fresh a position is. A null position means the domain was not found in the results the check returned, which can be fewer than serpDepth, so it does not prove the domain ranks below serpDepth. Uses no credits. When no tracker exists, use create_rank_tracker; to manage one, use add_rank_tracking_keywords, remove_rank_tracking_keywords, pin_rank_tracking_keywords, or run_rank_tracker; for positions over time, use get_rank_history.",
     inputSchema,
     outputSchema: z
       .object({

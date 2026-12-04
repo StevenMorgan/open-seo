@@ -4,6 +4,7 @@ import { RankTrackingRepository } from "@/server/features/rank-tracking/reposito
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
 import { RankTrackingKeywordService } from "@/server/features/rank-tracking/services/RankTrackingKeywordService";
 import { getLatestResults } from "@/server/features/rank-tracking/services/rankTrackingResults";
+import { RankTargetCheckService } from "@/server/features/keyword-targets/services/rankTargetCheck";
 import { AppError, asAppError } from "@/server/lib/errors";
 import { FeatureFlag, isFeatureFlagOn } from "@/server/lib/featureFlags";
 import { captureServerEvent } from "@/server/lib/posthog";
@@ -176,11 +177,19 @@ export const getLatestRankResults = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(getLatestResultsSchema)
   .handler(async ({ data, context }) => {
-    return getLatestResults(
-      data.configId,
-      context.projectId,
-      data.comparePeriod,
-    );
+    const [results, config] = await Promise.all([
+      getLatestResults(data.configId, context.projectId, data.comparePeriod),
+      requireConfig(data.configId, context.projectId),
+    ]);
+    return {
+      ...results,
+      // Keyword target pages: each row's target and per-device status.
+      rows: await RankTargetCheckService.attachRankTargets(
+        context.projectId,
+        config,
+        results.rows,
+      ),
+    };
   });
 
 export const getLatestRankRun = createServerFn({ method: "POST" })
@@ -241,6 +250,15 @@ export const addTrackingKeywords = createServerFn({ method: "POST" })
       { kind: "direct_user_action" },
       data.matchCase,
     );
+    const targets = data.targetUrl
+      ? await RankTargetCheckService.setTargetForTrackerKeywords(
+          context.project,
+          data.configId,
+          data.keywords,
+          data.targetUrl,
+          "user",
+        )
+      : null;
 
     const autoCheck =
       result.addedIds.length > 0
@@ -267,6 +285,7 @@ export const addTrackingKeywords = createServerFn({ method: "POST" })
 
     return {
       ...result,
+      targets,
       checkTriggered: autoCheck?.ok ?? false,
       checkScheduledSoon:
         autoCheck?.ok === false && autoCheck.reason === "scheduled_soon",

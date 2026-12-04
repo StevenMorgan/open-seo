@@ -38,6 +38,8 @@ type SavedKeywordsListParams = {
   maxDifficulty?: number | null;
   tagIds?: string[];
   tagNames?: string[];
+  // Keyword target pages filter, built by KeywordTargetService.
+  targetCondition?: SQL;
   page?: number;
   pageSize?: number;
   sort?: SavedKeywordSortField;
@@ -157,8 +159,10 @@ function buildSavedKeywordWhere(params: {
   minDifficulty?: number | null;
   maxDifficulty?: number | null;
   tagIds?: string[];
+  targetCondition?: SQL;
 }) {
   const clauses: SQL[] = [eq(savedKeywords.projectId, params.projectId)];
+  if (params.targetCondition) clauses.push(params.targetCondition);
   const search = params.search?.trim();
   if (search) {
     clauses.push(
@@ -262,6 +266,7 @@ async function listSavedKeywordsByProject(
     minDifficulty: params.minDifficulty,
     maxDifficulty: params.maxDifficulty,
     tagIds,
+    targetCondition: params.targetCondition,
   });
 
   const metricJoin = and(

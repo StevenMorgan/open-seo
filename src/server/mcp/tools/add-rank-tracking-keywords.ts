@@ -5,6 +5,11 @@ import {
   MAX_TRACKED_KEYWORD_LENGTH,
 } from "@/shared/rank-tracking";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
+import { RankTargetCheckService } from "@/server/features/keyword-targets/services/rankTargetCheck";
+import {
+  formatTargetWriteResult,
+  targetWriteOutputSchema,
+} from "@/server/mcp/tools/keyword-target-tools";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { asAppError } from "@/server/lib/errors";
 import { buildProjectMeta } from "@/server/mcp/context";
@@ -37,6 +42,15 @@ const inputSchema = {
     .optional()
     .describe(
       "Most credits per scheduled check, including retries, that the user approved after seeing estimate_rank_tracker_cost with additionalKeywords. Required for scheduled trackers.",
+    ),
+  targetUrl: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2048)
+    .optional()
+    .describe(
+      "Optional target page for every keyword in the call, set in the tracker's market: the page on the project's domain that should rank for them.",
     ),
 } as const;
 
@@ -87,6 +101,7 @@ export const addRankTrackingKeywordsTool = {
             monthlyCostCredits: z.number(),
           })
           .optional(),
+        targets: targetWriteOutputSchema.nullable().optional(),
         ...optionalMetaOutputSchema,
       })
       .passthrough(),
@@ -112,10 +127,19 @@ export const addRankTrackingKeywordsTool = {
       args.matchCase,
     );
     const requested = args.keywords.length;
+    const targets = args.targetUrl
+      ? await RankTargetCheckService.setTargetForTrackerKeywords(
+          context.project,
+          args.trackerId,
+          args.keywords,
+          args.targetUrl,
+          "mcp",
+        )
+      : null;
     const metricsNote =
       result.added > 0 ? await fetchKeywordMetrics(args, context.billing) : "";
     return mcpResponse({
-      text: `Added ${result.added} of ${requested} requested keyword${requested === 1 ? "" : "s"} to tracker ${args.trackerId}.${result.overLimit ? ` ${result.overLimit.notAdded} did not fit: ${keywordLimitMessage(result.overLimit.limit)}` : ""} No check was started.${metricsNote}${result.scheduledEstimate ? ` Future ${result.scheduledEstimate.scheduleInterval} checks cost at most ${result.scheduledEstimate.costCredits} credits each, including retries (up to ~${result.scheduledEstimate.monthlyCostCredits} credits/month).` : result.added > 0 ? " This tracker is manual, so positions appear only after a check with run_rank_tracker." : ""}`,
+      text: `Added ${result.added} of ${requested} requested keyword${requested === 1 ? "" : "s"} to tracker ${args.trackerId}.${result.overLimit ? ` ${result.overLimit.notAdded} did not fit: ${keywordLimitMessage(result.overLimit.limit)}` : ""} No check was started.${targets ? ` ${formatTargetWriteResult(targets)}` : ""}${metricsNote}${result.scheduledEstimate ? ` Future ${result.scheduledEstimate.scheduleInterval} checks cost at most ${result.scheduledEstimate.costCredits} credits each, including retries (up to ~${result.scheduledEstimate.monthlyCostCredits} credits/month).` : result.added > 0 ? " This tracker is manual, so positions appear only after a check with run_rank_tracker." : ""}`,
       meta: buildProjectMeta(
         context,
         args.projectId,
@@ -125,6 +149,7 @@ export const addRankTrackingKeywordsTool = {
         trackerId: args.trackerId,
         requested,
         ...result,
+        targets,
       },
     });
   }),

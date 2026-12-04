@@ -131,6 +131,8 @@ export const addKeywordsSchema = z.object({
     .min(1)
     .max(MAX_KEYWORDS_PER_CONFIG),
   matchCase: z.boolean().optional(),
+  // Target page for every keyword in the call (keyword target pages).
+  targetUrl: z.string().trim().min(1).max(2048).optional(),
 });
 
 export const removeKeywordsSchema = z.object({
