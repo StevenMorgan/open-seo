@@ -27,7 +27,16 @@ function DashboardRoute() {
       key={projectId}
       projectId={projectId}
       tab={search.tab}
-      onTabChange={(tab) => void navigate({ search: { tab } })}
+      onTabChange={(tab) =>
+        void navigate({ search: (prev) => ({ ...prev, tab }) })
+      }
+      traffic={search}
+      onTrafficChange={(update) =>
+        void navigate({
+          search: (prev) => ({ ...prev, ...update }),
+          replace: true,
+        })
+      }
     />
   );
 }

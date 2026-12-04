@@ -1,11 +1,7 @@
 import { useMemo, useState } from "react";
 import { cn } from "cn";
 import { cssVars, Seg, Switch } from "@/client/components/optic";
-import {
-  defaultGrouping,
-  isPartial,
-  type TimeGrouping,
-} from "@/shared/time-grouping";
+import { defaultGrouping, type TimeGrouping } from "@/shared/time-grouping";
 import {
   Delta,
   hasValue,
@@ -14,8 +10,7 @@ import {
   type MetricKey,
   type Totals,
 } from "./metrics";
-import type { Day } from "./ChartTip";
-import { formatPeriod, GROUPINGS, partialNote } from "./chartMath";
+import { formatPeriod, GROUPINGS, partialHint } from "./chartMath";
 import { groupTrend } from "./groupTrend";
 import { PerformanceChart } from "./PerformanceChart";
 import type { Report } from "./SearchPerformanceColumns";
@@ -105,19 +100,6 @@ function chartTitle(active: MetricKey[], grouping: TimeGrouping) {
       : `${nouns.slice(0, -1).join(", ")} and ${nouns.at(-1)}`;
   const label = GROUPINGS.find((option) => option.value === grouping)?.label;
   return `${label} ${list}`;
-}
-
-/** Says which end of the chart is a part week or month, and how short. */
-function partialHint(trend: Day[], grouping: TimeGrouping) {
-  const first = trend[0]?.period;
-  const last = trend.at(-1)?.period;
-  const firstPartial = first ? isPartial(first) : false;
-  const lastPartial = last && trend.length > 1 ? isPartial(last) : false;
-  if (firstPartial && lastPartial)
-    return `First and last ${grouping}s are partial`;
-  if (lastPartial) return `Last ${grouping} has ${partialNote(last)}`;
-  if (firstPartial) return `First ${grouping} has ${partialNote(first)}`;
-  return null;
 }
 
 /**

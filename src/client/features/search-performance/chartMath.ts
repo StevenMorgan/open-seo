@@ -145,6 +145,22 @@ export function splitPartialEnds(
   };
 }
 
+/** Says which end of the chart is a part week or month, and how short. */
+export function partialHint(
+  trend: { period?: Period }[],
+  grouping: TimeGrouping,
+) {
+  const first = trend[0]?.period;
+  const last = trend.at(-1)?.period;
+  const firstPartial = first ? isPartial(first) : false;
+  const lastPartial = last && trend.length > 1 ? isPartial(last) : false;
+  if (firstPartial && lastPartial)
+    return `First and last ${grouping}s are partial`;
+  if (lastPartial) return `Last ${grouping} has ${partialNote(last)}`;
+  if (firstPartial) return `First ${grouping} has ${partialNote(first)}`;
+  return null;
+}
+
 /** The area under a line, down to the baseline. */
 export function areaPath(
   points: ({ x: number; y: number } | null)[],

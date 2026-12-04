@@ -272,6 +272,31 @@ export function buildGa4ReportRequest(
   };
 }
 
+/**
+ * Organic sessions and users for the dashboard's traffic card: totals with no
+ * dimension, or one row per day, ISO week (Monday to Sunday) or month.
+ */
+export function buildGa4TrafficRequest(input: {
+  startDate: string;
+  endDate: string;
+  dimension?: "date" | "isoYearIsoWeek" | "yearMonth";
+  metrics: readonly ("sessions" | "activeUsers")[];
+}): Ga4RunReportRequest {
+  const { dimension } = input;
+  return {
+    dateRanges: [{ startDate: input.startDate, endDate: input.endDate }],
+    dimensions: dimension ? [{ name: dimension }] : [],
+    metrics: input.metrics.map((name) => ({ name })),
+    dimensionFilter: organicFilter(),
+    offset: "0",
+    // Daily rows for the longest custom range GA4 can hold fit well inside.
+    limit: dimension ? "10000" : "1",
+    orderBys: dimension ? [{ dimension: { dimensionName: dimension } }] : [],
+    keepEmptyRows: false,
+    returnPropertyQuota: true,
+  };
+}
+
 export function buildGa4OverviewRequest(input: {
   startDate: string;
   endDate: string;
