@@ -8,37 +8,22 @@ import {
   DialogTitle,
 } from "@/client/components/ui/dialog";
 import { fmtInt, Spinner, Switch } from "@/client/components/optic";
+import { parseKeywordImport } from "@/client/features/keyword-targets/keywordImport";
+import {
+  invalidateTargetViews,
+  toastTargetResult,
+} from "@/client/features/keyword-targets/keywordTargetQueries";
 import {
   refreshSavedKeywordMetrics,
   saveKeywords,
 } from "@/serverFunctions/keywords";
+import { setKeywordTargets } from "@/serverFunctions/keywordTargets";
 
 /** saveKeywords takes at most this many keywords per call. */
 const SAVE_CHUNK_SIZE = 500;
 
 /** Most keywords one import takes; stats for them are fetched in one call. */
 const MAX_IMPORT_KEYWORDS = 2000;
-
-/**
- * One keyword per line. A pasted CSV keeps its first column, and a header
- * named "keyword" is skipped.
- */
-function parseKeywordList(text: string): string[] {
-  const seen = new Set<string>();
-  const keywords: string[] = [];
-  for (const line of text.split(/\r?\n/)) {
-    const keyword = (line.split(/[,\t]/)[0] ?? "")
-      .trim()
-      .replace(/^"(.*)"$/, "$1")
-      .trim();
-    const key = keyword.toLocaleLowerCase();
-    if (!keyword || key === "keyword" || key === "keywords" || seen.has(key))
-      continue;
-    seen.add(key);
-    keywords.push(keyword);
-  }
-  return keywords;
-}
 
 /** Paste a list of keywords into this project's saved keywords. */
 export function ImportKeywordsDialog({
@@ -60,6 +45,7 @@ export function ImportKeywordsDialog({
   const importMutation = useMutation({
     mutationFn: async (input: {
       keywords: string[];
+      targets: ReturnType<typeof parseKeywordImport>["targets"];
       tag: string | null;
       fetchStats: boolean;
     }) => {
@@ -74,6 +60,17 @@ export function ImportKeywordsDialog({
         });
         savedKeywordIds.push(...result.savedKeywordIds);
       }
+      // Target pages from target_url / primary columns, in the same market.
+      for (let i = 0; i < input.targets.length; i += SAVE_CHUNK_SIZE) {
+        toastTargetResult(
+          await setKeywordTargets({
+            data: {
+              projectId,
+              set: input.targets.slice(i, i + SAVE_CHUNK_SIZE),
+            },
+          }),
+        );
+      }
       if (input.fetchStats && savedKeywordIds.length > 0) {
         await refreshSavedKeywordMetrics({
           data: { projectId, savedKeywordIds },
@@ -86,12 +83,11 @@ export function ImportKeywordsDialog({
       toast.success(`Imported ${count} keyword${count === 1 ? "" : "s"}`);
     },
     // Saved chunks stay saved when a later step fails, so refresh either way.
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["savedKeywords", projectId] }),
+    onSettled: () => invalidateTargetViews(queryClient, projectId),
   });
   const pending = importMutation.isPending;
 
-  const keywords = parseKeywordList(text);
+  const { keywords, targets } = parseKeywordImport(text);
   const tooMany = keywords.length > MAX_IMPORT_KEYWORDS;
   const canImport = !pending && keywords.length > 0 && !tooMany;
   const noun = keywords.length === 1 ? "keyword" : "keywords";
@@ -113,7 +109,9 @@ export function ImportKeywordsDialog({
           </DialogTitle>
           <DialogDescription className="o-dialog-body">
             Paste one keyword per line, or a CSV with keywords in the first
-            column. They’re saved for this project’s country and language.
+            column. They’re saved for this project’s country and language. A CSV
+            with a keyword header can add target_url and primary columns to set
+            target pages.
           </DialogDescription>
         </div>
         <div className="o-sk-form">
@@ -137,7 +135,7 @@ export function ImportKeywordsDialog({
                 ? `${fmtInt(keywords.length)} keywords. Import up to ${fmtInt(MAX_IMPORT_KEYWORDS)} at a time.`
                 : keywords.length === 0
                   ? "Duplicates and a “keyword” header row are skipped."
-                  : `${fmtInt(keywords.length)} ${noun} to import`}
+                  : `${fmtInt(keywords.length)} ${noun} to import${targets.length > 0 ? `, ${fmtInt(targets.length)} with a target page` : ""}`}
             </p>
           </div>
           <div className="o-sk-form-field">
@@ -187,6 +185,7 @@ export function ImportKeywordsDialog({
             onClick={() =>
               importMutation.mutate({
                 keywords,
+                targets,
                 tag: tag.trim() || null,
                 fetchStats,
               })

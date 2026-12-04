@@ -1,0 +1,89 @@
+/* Optic styles for keyword target pages: the Target pages page
+   (.o-area-keyword-targets, also on its dialogs) and the target cell that
+   Saved Keywords and Rank Tracking share (.kt-target, unscoped because it
+   sits in other areas' tables). */
+
+/* ─── The target cell ─── */
+.kt-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: calc(100% + 6px);
+  height: 26px;
+  margin-left: -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--o-r-xs);
+  background: none;
+  color: var(--o-ink-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kt-target:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.kt-target:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 1px;
+}
+.kt-target svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.kt-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kt-primary {
+  color: var(--o-warn);
+}
+.kt-edit {
+  color: var(--o-ink-3);
+  opacity: 0;
+}
+.kt-target:hover .kt-edit,
+.kt-target:focus-visible .kt-edit {
+  opacity: 1;
+}
+/* No target: a dash at rest, "Set target" on the row's hover or focus. */
+.kt-target-empty .kt-reveal {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--o-ink-3);
+}
+.o-row:hover .kt-target-empty .kt-reveal,
+.o-row:focus-within .kt-target-empty .kt-reveal,
+.kt-target-empty:focus-visible .kt-reveal {
+  display: inline-flex;
+}
+.o-row:hover .kt-target-empty .kt-rest,
+.o-row:focus-within .kt-target-empty .kt-rest,
+.kt-target-empty:focus-visible .kt-rest {
+  display: none;
+}
+
+/* Rows a write couldn't apply. */
+.kt-rejected {
+  align-items: flex-start;
+  margin: 0;
+}
+.kt-rejected ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--o-t-xs);
+  color: var(--o-ink-2);
+}
+.kt-rejected li + li {
+  margin-top: 2px;
+}
+.kt-url {
+  overflow-wrap: anywhere;
+}

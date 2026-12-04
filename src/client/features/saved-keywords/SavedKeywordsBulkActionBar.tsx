@@ -1,4 +1,10 @@
-import { CopyIcon, TagIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  CopyIcon,
+  CrosshairIcon,
+  ProhibitIcon,
+  TagIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import {
   copyLines,
   ExportMenu,
@@ -13,6 +19,8 @@ export function SavedKeywordsDock({
   selectedRows,
   pageCount,
   onTag,
+  onSetTarget,
+  onClearTarget,
   onExport,
   onDelete,
   onClear,
@@ -21,6 +29,8 @@ export function SavedKeywordsDock({
   /** Rows on this page: the most a selection can hold. */
   pageCount: number;
   onTag: () => void;
+  onSetTarget: () => void;
+  onClearTarget: () => void;
   onExport: (format: SavedKeywordsExportFormat) => void;
   onDelete: () => void;
   onClear: () => void;
@@ -32,6 +42,20 @@ export function SavedKeywordsDock({
         <TagIcon aria-hidden />
         <span className="o-t">Tag</span>
       </button>
+      <button type="button" className="o-btn o-btn-quiet" onClick={onSetTarget}>
+        <CrosshairIcon aria-hidden />
+        <span className="o-t">Set target page</span>
+      </button>
+      {selectedRows.some((row) => row.target) ? (
+        <button
+          type="button"
+          className="o-btn o-btn-quiet"
+          onClick={onClearTarget}
+        >
+          <ProhibitIcon aria-hidden />
+          <span className="o-t">Clear target</span>
+        </button>
+      ) : null}
       <ExportMenu
         trigger="dock"
         label={`Export ${fmtInt(count)} selected ${count === 1 ? "keyword" : "keywords"}`}

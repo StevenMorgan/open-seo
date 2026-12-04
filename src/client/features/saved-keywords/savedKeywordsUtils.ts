@@ -8,6 +8,9 @@ export const SAVED_KEYWORD_EXPORT_HEADERS = [
   ...KEYWORD_RESEARCH_HEADERS,
   "Tags",
   "Fetched At",
+  // Keyword target pages; the import reads the same two columns back.
+  "target_url",
+  "primary",
 ];
 
 export function savedKeywordExportRow(row: SavedKeywordRow): CsvValue[] {
@@ -20,6 +23,8 @@ export function savedKeywordExportRow(row: SavedKeywordRow): CsvValue[] {
     row.intent ?? "",
     row.tags.map((tag) => tag.name).join(", "),
     row.fetchedAt ?? "",
+    row.target?.url ?? "",
+    row.target ? (row.target.isPrimary ? "yes" : "no") : "",
   ];
 }
 

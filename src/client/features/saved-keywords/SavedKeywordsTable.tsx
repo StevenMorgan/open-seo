@@ -11,6 +11,7 @@ import {
   type GridColumn,
   type GridSort,
 } from "@/client/components/optic";
+import { TargetCell } from "@/client/features/keyword-targets/TargetParts";
 import type { SavedKeywordRow } from "@/types/keywords";
 import { TagChip } from "./TagChip";
 import { formatFetchedDate, toKeywordIntent } from "./savedKeywordsUtils";
@@ -31,6 +32,7 @@ export function SavedKeywordsTable({
   onToggleTag,
   showTags,
   compact,
+  onEditTarget,
 }: {
   projectId: string;
   rows: SavedKeywordRow[];
@@ -44,6 +46,8 @@ export function SavedKeywordsTable({
   showTags: boolean;
   /** Narrow screens: no hover actions. */
   compact: boolean;
+  /** Opens the target page editor for a row. */
+  onEditTarget: (row: SavedKeywordRow) => void;
 }) {
   const columns: GridColumn<SavedKeywordRow>[] = [
     {
@@ -128,6 +132,20 @@ export function SavedKeywordsTable({
             {formatFetchedDate(row.fetchedAt)}
           </span>
         ),
+    },
+    {
+      id: "target",
+      header: "Target page",
+      width: "minmax(140px, 1fr)",
+      hideBelow: 720,
+      help: "The page that should rank for the keyword. A star marks the page's primary keyword.",
+      cell: (row) => (
+        <TargetCell
+          keyword={row.keyword}
+          target={row.target ?? null}
+          onEdit={() => onEditTarget(row)}
+        />
+      ),
     },
     {
       id: "tags",

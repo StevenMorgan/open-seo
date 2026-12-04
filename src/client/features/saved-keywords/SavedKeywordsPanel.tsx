@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   WarningIcon,
@@ -70,6 +71,10 @@ type Props = {
   exporting: boolean;
   onExport: (format: SavedKeywordsExportFormat) => void;
   onImport: () => void;
+  onEditTarget: (row: SavedKeywordRow) => void;
+  /** Keyword target pages: the filter menu, and whether it narrows. */
+  targetFilter: ReactNode;
+  targetFiltered: boolean;
 };
 
 /** The saved keywords: tags, filters, the table, and its pages. */
@@ -89,7 +94,9 @@ export function SavedKeywordsPanel(props: Props) {
   const { hasData, loadError, total, shown, rows } = props;
   const loading = !hasData && !loadError;
   const filtered =
-    props.selectedTagIds.length > 0 || activeGroups(props.filters).length > 0;
+    props.selectedTagIds.length > 0 ||
+    activeGroups(props.filters).length > 0 ||
+    props.targetFiltered;
   const empty = hasData && total === 0;
 
   if (empty) {
@@ -158,6 +165,7 @@ export function SavedKeywordsPanel(props: Props) {
             onOpen={props.onNeedAllRows}
           />
         ) : null}
+        {hasData ? props.targetFilter : null}
         <span className="o-grow" />
         {hasData ? (
           <ExportMenu
@@ -218,6 +226,7 @@ export function SavedKeywordsPanel(props: Props) {
                 }
                 showTags={props.tags.length > 0}
                 compact={width < COMPACT_WIDTH}
+                onEditTarget={props.onEditTarget}
               />
               <footer className="o-res-foot">
                 <span className="o-tnum">

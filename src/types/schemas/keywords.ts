@@ -134,6 +134,8 @@ export const savedKeywordsSearchSchema = z.object({
   minKd: optionalSearchNumberParam,
   maxKd: optionalSearchNumberParam,
   tags: z.array(z.string()).optional().catch(undefined),
+  // Keyword target pages: "any", "none" or a page URL.
+  target: z.string().trim().min(1).max(2048).optional().catch(undefined),
   sort: z.enum(savedKeywordSortFields).optional().catch(undefined),
   order: z.enum(sortDirs).optional().catch(undefined),
   page: optionalSearchPositiveIntParam,

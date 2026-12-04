@@ -16,6 +16,7 @@ import {
   PageHead,
   usePageShortcuts,
 } from "@/client/components/optic";
+import { useSavedKeywordTargets } from "@/client/features/keyword-targets/useSavedKeywordTargets";
 import { ImportKeywordsDialog } from "@/client/features/saved-keywords/ImportKeywordsDialog";
 import { SavedKeywordsDock } from "@/client/features/saved-keywords/SavedKeywordsBulkActionBar";
 import { SavedKeywordsBulkTagsModal } from "@/client/features/saved-keywords/SavedKeywordsBulkTagsModal";
@@ -98,6 +99,7 @@ function SavedKeywordsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [wantAllRows, setWantAllRows] = useState(false);
+  const targets = useSavedKeywordTargets(projectId, search.target, setSearch);
 
   const { include, exclude, minVol, maxVol, minCpc, maxCpc, minKd, maxKd } =
     search;
@@ -114,7 +116,9 @@ function SavedKeywordsPage() {
     [filterValues],
   );
   const filtered =
-    selectedTagIds.length > 0 || activeGroups(filterValues).length > 0;
+    selectedTagIds.length > 0 ||
+    activeGroups(filterValues).length > 0 ||
+    Boolean(search.target);
 
   const setFilters = useCallback(
     (values: SavedKeywordsFilterValues) =>
@@ -140,6 +144,7 @@ function SavedKeywordsPage() {
         EMPTY_SAVED_KEYWORDS_FILTERS,
       ),
       tags: undefined,
+      target: undefined,
       page: undefined,
     });
   const needAllRows = useCallback(() => setWantAllRows(true), []);
@@ -147,6 +152,7 @@ function SavedKeywordsPage() {
   const queryInput = {
     projectId,
     ...appliedFilters,
+    ...targets.input,
     tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
     page,
     pageSize,
@@ -184,7 +190,7 @@ function SavedKeywordsPage() {
   const selectedRows = rows.filter((row) => selected.has(row.id));
   const selectedIds = selectedRows.map((row) => row.id);
 
-  const tagFilterKey = selectedTagIds.join("|");
+  const tagFilterKey = `${selectedTagIds.join("|")}|${search.target ?? ""}`;
   useEffect(() => {
     setSelected(new Set());
   }, [page, pageSize, appliedFilters, tagFilterKey, sort, order]);
@@ -249,6 +255,7 @@ function SavedKeywordsPage() {
   const exporter = useSavedKeywordsExport({
     projectId,
     ...appliedFilters,
+    ...targets.input,
     tagIds: queryInput.tagIds,
     sort,
     order,
@@ -286,6 +293,10 @@ function SavedKeywordsPage() {
               selectedRows={selectedRows}
               pageCount={rows.length}
               onTag={() => setDialog("tag")}
+              onSetTarget={() => targets.edit(selectedRows)}
+              onClearTarget={() =>
+                targets.clear(selectedRows, () => setSelected(new Set()))
+              }
               onExport={(format) =>
                 void exporter.exportSelection(format, selectedRows)
               }
@@ -324,7 +335,7 @@ function SavedKeywordsPage() {
           filters={filterValues}
           onFiltersChange={setFilters}
           onClearAll={clearAll}
-          allRows={allRowsQuery.data?.rows}
+          allRows={allRowsQuery.data?.rows.filter(targets.matches)}
           onNeedAllRows={needAllRows}
           sort={sort === "createdAt" ? undefined : { field: sort, dir: order }}
           onSort={(field) => {
@@ -356,8 +367,12 @@ function SavedKeywordsPage() {
           exporting={exporter.exporting}
           onExport={(format) => void exporter.exportFiltered(format)}
           onImport={() => setDialog("import")}
+          onEditTarget={(row) => targets.edit([row])}
+          targetFilter={targets.filterMenu}
+          targetFiltered={Boolean(search.target)}
         />
       </PageFrame>
+      {targets.dialog}
 
       {dialog === "import" ? (
         <ImportKeywordsDialog
