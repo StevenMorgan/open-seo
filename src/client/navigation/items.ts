@@ -10,6 +10,7 @@ import {
   LinkIcon,
   MapPinIcon,
   ChatCenteredIcon,
+  CrosshairIcon,
   MagnifyingGlassIcon,
   TrendUpIcon,
 } from "@phosphor-icons/react";
@@ -39,6 +40,11 @@ const projectNavItems = [
     to: "/p/$projectId/rank-tracking" as const,
     label: "Rank Tracking",
     icon: TrendUpIcon,
+  },
+  {
+    to: "/p/$projectId/target-pages" as const,
+    label: "Target Pages",
+    icon: CrosshairIcon,
   },
   {
     to: "/p/$projectId/local-seo" as const,
@@ -153,6 +159,7 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/rank-tracking"),
         byPath("/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
+        byPath("/p/$projectId/target-pages"),
         byPath("/p/$projectId/audit"),
       ],
     },

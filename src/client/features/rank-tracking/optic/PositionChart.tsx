@@ -59,6 +59,7 @@ export function PositionChart({
   label,
   markers = [],
   seriesLabel = deviceLabel,
+  laneLabel = `>${depth}`,
 }: {
   points: PositionPoint[];
   depth: number;
@@ -67,6 +68,8 @@ export function PositionChart({
   markers?: ChartMarker[];
   /** The tooltip's name for a series; the device by default. */
   seriesLabel?: (device: Device) => string;
+  /** The "no position" lane's name; out of the tracked depth by default. */
+  laneLabel?: string;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [hoverT, setHoverT] = useState<number | null>(null);
@@ -187,7 +190,7 @@ export function PositionChart({
             className="rt-pc-lane-label"
             style={{ top: H - (LANE - 12) / 2 }}
           >
-            &gt;{depth}
+            {laneLabel}
           </span>
         ) : null}
       </div>
@@ -307,7 +310,7 @@ export function PositionChart({
                             {!p
                               ? "–"
                               : p.position === null
-                                ? `>${depth}`
+                                ? laneLabel
                                 : p.position}
                           </b>
                         </li>
