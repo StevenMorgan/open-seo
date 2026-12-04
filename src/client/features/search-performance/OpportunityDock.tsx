@@ -53,6 +53,9 @@ export function OpportunityDock({
       <TrackRankingsMenu
         projectId={projectId}
         queries={queries}
+        rankingPages={opportunities
+          .filter((row) => picked.has(row.query))
+          .map((row) => ({ keyword: row.query, url: row.page }))}
         onAdded={clear}
       />
     </SelectionDock>

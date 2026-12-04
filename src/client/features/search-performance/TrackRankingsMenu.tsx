@@ -11,6 +11,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
+import {
+  invalidateTargetViews,
+  useProjectDomain,
+} from "@/client/features/keyword-targets/keywordTargetQueries";
+import { proposeRankingTargets } from "@/client/features/keyword-targets/proposeRankingTargets";
+import { bareHost } from "@/client/features/keyword-targets/targetUrls";
 import { LOCATIONS } from "@/client/features/keywords/locations";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
@@ -25,9 +31,12 @@ export function TrackRankingsMenu({
   queries,
   onAdded,
   trigger = "dock",
+  rankingPages,
 }: {
   projectId: string;
   queries: string[];
+  /** The page ranking for each query now: proposed as its target page. */
+  rankingPages?: { keyword: string; url: string }[];
   onAdded?: () => void;
   /** A quiet button in the selection dock, or a secondary one in the drawer. */
   trigger?: "dock" | "button";
@@ -38,6 +47,7 @@ export function TrackRankingsMenu({
     queryFn: () => getRankTrackingConfigs({ data: { projectId } }),
   });
   const configs = configsQuery.data ?? [];
+  const domain = useProjectDomain(projectId);
 
   const add = useMutation({
     mutationFn: (configId: string) =>
@@ -52,6 +62,24 @@ export function TrackRankingsMenu({
         },
       }),
     onSuccess: (result, configId) => {
+      const config = configs.find((row) => row.id === configId);
+      if (
+        rankingPages?.length &&
+        config &&
+        domain &&
+        bareHost(config.domain) === bareHost(domain)
+      ) {
+        void proposeRankingTargets(
+          projectId,
+          {
+            locationCode: config.locationCode,
+            languageCode: config.languageCode,
+          },
+          rankingPages,
+        )
+          .then(() => invalidateTargetViews(queryClient, projectId))
+          .catch(() => undefined);
+      }
       captureClientEvent("rank_tracking:keywords_add", {
         source_feature: "search_performance",
         keyword_count: result.added,

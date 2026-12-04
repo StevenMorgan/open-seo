@@ -1,6 +1,12 @@
 import { useId, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Checkbox, Spinner } from "@/client/components/optic";
+import {
+  invalidateTargetViews,
+  toastTargetResult,
+  useProjectDomain,
+} from "@/client/features/keyword-targets/keywordTargetQueries";
+import { toTargetUrl } from "@/client/features/keyword-targets/targetUrls";
 import {
   Dialog,
   DialogContent,
@@ -35,12 +41,15 @@ export function AddKeywordsDialog({
   open,
   config,
   projectId,
+  withTarget = false,
   onClose,
   onAdded,
 }: {
   open: boolean;
   config: RankTrackingConfig;
   projectId: string;
+  /** Offer a target page for the new keywords (own-site trackers). */
+  withTarget?: boolean;
   onClose: () => void;
   onAdded: (result: AddKeywordsResult) => void;
 }) {
@@ -59,6 +68,7 @@ export function AddKeywordsDialog({
           <AddKeywordsForm
             config={config}
             projectId={projectId}
+            withTarget={withTarget}
             onClose={onClose}
             onAdded={onAdded}
           />
@@ -71,17 +81,22 @@ export function AddKeywordsDialog({
 function AddKeywordsForm({
   config,
   projectId,
+  withTarget,
   onClose,
   onAdded,
 }: {
   config: RankTrackingConfig;
   projectId: string;
+  withTarget: boolean;
   onClose: () => void;
   onAdded: (result: AddKeywordsResult) => void;
 }) {
   const id = useId();
   const [text, setText] = useState("");
   const [matchCase, setMatchCase] = useState(false);
+  const [targetUrl, setTargetUrl] = useState("");
+  const domain = useProjectDomain(projectId);
+  const queryClient = useQueryClient();
   const lines = parseLines(text);
   const tooLong = lines.filter(
     (line) => line.length > MAX_TRACKED_KEYWORD_LENGTH,
@@ -89,9 +104,21 @@ function AddKeywordsForm({
   const mutation = useMutation({
     mutationFn: (keywords: string[]) =>
       addTrackingKeywords({
-        data: { projectId, configId: config.id, keywords, matchCase },
+        data: {
+          projectId,
+          configId: config.id,
+          keywords,
+          matchCase,
+          targetUrl: toTargetUrl(targetUrl, domain) || undefined,
+        },
       }),
-    onSuccess: onAdded,
+    onSuccess: (result) => {
+      onAdded(result);
+      if (result.targets) {
+        invalidateTargetViews(queryClient, projectId);
+        toastTargetResult(result.targets);
+      }
+    },
   });
 
   const submit = () => {
@@ -146,6 +173,28 @@ function AddKeywordsForm({
               : "One per line."}
         </p>
       </div>
+      {withTarget ? (
+        <div className="rt-field">
+          <label className="rt-label" htmlFor={`${id}-target`}>
+            Target page (optional)
+          </label>
+          <span className="o-field">
+            <input
+              id={`${id}-target`}
+              value={targetUrl}
+              placeholder={domain ? `https://${domain}/page` : "https://"}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => setTargetUrl(event.target.value)}
+              aria-describedby={`${id}-target-hint`}
+            />
+          </span>
+          <p className="rt-hint" id={`${id}-target-hint`}>
+            The page that should rank for these keywords, or a path like
+            /pricing.
+          </p>
+        </div>
+      ) : null}
       {/* The checkbox stops its own clicks, so the row toggles only once. */}
       <div
         className="rt-check-row"

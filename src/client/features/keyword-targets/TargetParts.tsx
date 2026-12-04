@@ -1,7 +1,7 @@
 import { PencilSimpleIcon, PlusIcon, StarIcon } from "@phosphor-icons/react";
 import { cssVars } from "@/client/components/optic";
-import { pagePath } from "@/client/features/search-performance/SearchPerformanceColumns";
 import type { TargetRejection } from "./keywordTargetQueries";
+import { targetPath } from "./targetUrls";
 
 export type GscStatus = "on_target" | "competing" | "target_absent" | "no_data";
 export type RankStatus =
@@ -77,36 +77,39 @@ export function GscStatusLabel({ status }: { status: GscStatus }) {
   return <StatusLabel tone={meta.tone} label={meta.label} title={meta.help} />;
 }
 
-/** One device's Rank Tracking status; the ranking page shows on hover. */
-export function RankStatusLabel({
-  status,
-  position,
-  rankingUrl,
-  device,
-}: {
+/** One device's Rank Tracking status as words, with the ranking page. */
+export function rankStatusText(check: {
   status: RankStatus;
   position: number | null;
   rankingUrl: string | null;
+}) {
+  const { label } = RANK_STATUS[check.status];
+  if (check.status === "other_page" && check.rankingUrl)
+    return `${label}: ranks ${check.position} with ${check.rankingUrl}`;
+  if (check.status === "on_target") return `${label}: ranks ${check.position}`;
+  return label;
+}
+
+/** One device's Rank Tracking status; the ranking page shows on hover. */
+export function RankStatusLabel({
+  check,
+  device,
+}: {
+  check: {
+    status: RankStatus;
+    position: number | null;
+    rankingUrl: string | null;
+  };
   device?: string;
 }) {
-  const meta = RANK_STATUS[status];
-  const where =
-    status === "other_page" && rankingUrl
-      ? `Ranks ${position ?? ""} with ${rankingUrl}`
-      : status === "on_target"
-        ? `Ranks ${position ?? ""} with the target page`
-        : meta.label;
+  const meta = RANK_STATUS[check.status];
   return (
     <StatusLabel
       tone={meta.tone}
-      label={device ? `${device}: ${meta.label}` : meta.label}
-      title={where.replace(/\s+/g, " ")}
+      label={device ? `${device} ${meta.label.toLowerCase()}` : meta.label}
+      title={rankStatusText(check)}
     />
   );
-}
-
-export function targetPath(url: string) {
-  return pagePath(url);
 }
 
 /**
@@ -117,10 +120,13 @@ export function TargetCell({
   target,
   onEdit,
   keyword,
+  status,
 }: {
   target: { url: string; isPrimary: boolean; notes: string | null } | null;
   onEdit: () => void;
   keyword: string;
+  /** How the target is doing, as a dot before the path. */
+  status?: { tone: Tone; text: string };
 }) {
   if (!target) {
     return (
@@ -143,7 +149,9 @@ export function TargetCell({
       </button>
     );
   }
-  const title = [target.url, target.notes].filter(Boolean).join("\n");
+  const title = [status?.text, target.url, target.notes]
+    .filter(Boolean)
+    .join("\n");
   return (
     <button
       type="button"
@@ -155,6 +163,13 @@ export function TargetCell({
         onEdit();
       }}
     >
+      {status ? (
+        <i
+          className="o-dot"
+          style={cssVars({ "--c": TONE_COLOR[status.tone] })}
+          aria-label={status.text}
+        />
+      ) : null}
       {target.isPrimary ? (
         <StarIcon
           weight="fill"
@@ -195,5 +210,38 @@ export function RejectedList({ rejected }: { rejected: TargetRejection[] }) {
         </ul>
       </div>
     </div>
+  );
+}
+
+/** A tracked keyword's target, with a dot for the shown device's status. */
+export function RankTargetCell({
+  keyword,
+  target,
+  status,
+  position,
+  rankingUrl,
+  onEdit,
+}: {
+  keyword: string;
+  target: { url: string; isPrimary: boolean; notes: string | null } | null;
+  status: RankStatus | null | undefined;
+  position: number | null;
+  rankingUrl: string | null;
+  onEdit: () => void;
+}) {
+  return (
+    <TargetCell
+      keyword={keyword}
+      target={target}
+      onEdit={onEdit}
+      status={
+        status
+          ? {
+              tone: RANK_STATUS[status].tone,
+              text: rankStatusText({ status, position, rankingUrl }),
+            }
+          : undefined
+      }
+    />
   );
 }

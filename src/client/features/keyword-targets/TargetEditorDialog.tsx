@@ -12,17 +12,7 @@ import {
   type TargetMarket,
 } from "./keywordTargetQueries";
 import { RejectedList } from "./TargetParts";
-
-/**
- * A path typed on its own ("/valves/ball") is a page on the project's site;
- * anything else is sent as typed and checked by the server.
- */
-export function toTargetUrl(input: string, domain: string | null | undefined) {
-  const value = input.trim();
-  if (!value.startsWith("/") || !domain) return value;
-  const host = domain.replace(/^https?:\/\//, "").replace(/\/+$/, "");
-  return `https://${host}${value}`;
-}
+import { toTargetUrl } from "./targetUrls";
 
 const formSchema = z.object({
   url: z.string().trim().min(1, "Enter the page that should rank.").max(2048),

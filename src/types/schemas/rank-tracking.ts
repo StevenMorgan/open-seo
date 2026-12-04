@@ -50,7 +50,18 @@ export interface RankTrackingRow {
   cpc: number | null;
   desktop: RankTrackingDeviceResult;
   mobile: RankTrackingDeviceResult;
+  /** Keyword target pages: the target in the tracker's market, and how each
+   *  device's latest result compares (null: the device isn't checked). */
+  target?: { url: string; isPrimary: boolean; notes: string | null } | null;
+  targetStatus?: Record<"desktop" | "mobile", RankTargetStatus | null>;
 }
+
+export type RankTargetStatus =
+  | "on_target"
+  | "other_page"
+  | "not_ranking"
+  | "not_checked"
+  | "no_target";
 
 // ---------------------------------------------------------------------------
 // Validation schemas

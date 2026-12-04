@@ -8,6 +8,7 @@ import {
   usePageShortcuts,
 } from "@/client/components/optic";
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
+import { useTrackerTargets } from "@/client/features/keyword-targets/useTrackerTargets";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   estimateRankCheckCost,
@@ -133,6 +134,7 @@ export function TrackerPage({
   const { refresh: refreshMetrics, isRefreshing: metricsRefreshing } =
     useMetricsRefresh(projectId, config.id);
   const setKeywordPinned = useSetKeywordPinned(projectId, config.id);
+  const targets = useTrackerTargets(projectId, config);
 
   const resultsData = resultsQuery.data;
   const allRows = useMemo(() => resultsData?.rows ?? [], [resultsData]);
@@ -325,6 +327,7 @@ export function TrackerPage({
               currentId={historyRow?.trackingKeywordId ?? null}
               onOpen={setHistoryRow}
               onSetPinned={setKeywordPinned}
+              onEditTarget={targets.edit}
               onAddKeywords={() => setAddOpen(true)}
               onExport={(format) => exportRows(filtered, format)}
               onRefreshMetrics={refreshMetrics}
@@ -344,10 +347,12 @@ export function TrackerPage({
         )}
       </PageFrame>
 
+      {targets.dialog}
       <AddKeywordsDialog
         open={addOpen}
         config={config}
         projectId={projectId}
+        withTarget={targets.ownSite}
         onClose={() => setAddOpen(false)}
         onAdded={handleKeywordsAdded}
       />

@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
 import { keywordTargetsQueryOptions } from "./keywordTargetQueries";
-import { targetPath } from "./TargetParts";
+import { targetPath } from "./targetUrls";
 
 /** "any": has a target, "none": has none, anything else: that page's URL. */
 export type TargetFilter = string | undefined;

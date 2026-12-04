@@ -8,6 +8,7 @@ import {
   type GridColumn,
   type GridSort,
 } from "@/client/components/optic";
+import { RankTargetCell } from "@/client/features/keyword-targets/TargetParts";
 import { googleSerpUrl } from "@/shared/google-serp-url";
 import type {
   RankTrackingConfig,
@@ -84,6 +85,7 @@ export function KeywordTable({
   currentId,
   onOpen,
   onSetPinned,
+  onEditTarget,
 }: {
   rows: RankTrackingRow[];
   config: RankTrackingConfig;
@@ -96,6 +98,8 @@ export function KeywordTable({
   currentId: string | null;
   onOpen: (row: RankTrackingRow) => void;
   onSetPinned: (vars: { trackingKeywordId: string; pinned: boolean }) => void;
+  /** Keyword target pages; only a tracker for the project's own site. */
+  onEditTarget?: (row: RankTrackingRow) => void;
 }) {
   const depth = config.serpDepth;
   // An empty column adds nothing: show SERP features only when some row has one.
@@ -176,6 +180,27 @@ export function KeywordTable({
         <RankingUrl url={row[device].rankingUrl} domain={config.domain} />
       ),
     },
+    ...(onEditTarget
+      ? [
+          {
+            id: "target",
+            header: "Target page",
+            width: "minmax(140px, 0.9fr)",
+            hideBelow: 840,
+            help: "The page that should rank. The dot shows whether this device's latest check ranked it.",
+            cell: (row: RankTrackingRow) => (
+              <RankTargetCell
+                keyword={row.keyword}
+                target={row.target ?? null}
+                status={row.targetStatus?.[device]}
+                position={row[device].position}
+                rankingUrl={row[device].rankingUrl}
+                onEdit={() => onEditTarget(row)}
+              />
+            ),
+          },
+        ]
+      : []),
     {
       id: "volume",
       header: local ? "Local volume" : "Volume",

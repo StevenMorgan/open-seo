@@ -52,6 +52,7 @@ export function KeywordsPanel({
   currentId,
   onOpen,
   onSetPinned,
+  onEditTarget,
   onAddKeywords,
   onExport,
   onRefreshMetrics,
@@ -86,6 +87,7 @@ export function KeywordsPanel({
   currentId: string | null;
   onOpen: (row: RankTrackingRow) => void;
   onSetPinned: (vars: { trackingKeywordId: string; pinned: boolean }) => void;
+  onEditTarget?: (row: RankTrackingRow) => void;
   onAddKeywords: () => void;
   onExport: (format: "csv" | "sheets") => void;
   onRefreshMetrics: () => void;
@@ -207,6 +209,7 @@ export function KeywordsPanel({
               currentId={currentId}
               onOpen={onOpen}
               onSetPinned={onSetPinned}
+              onEditTarget={onEditTarget}
             />
           )}
           <footer className="o-res-foot">
