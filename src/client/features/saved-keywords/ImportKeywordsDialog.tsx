@@ -12,7 +12,9 @@ import { parseKeywordImport } from "@/client/features/keyword-targets/keywordImp
 import {
   invalidateTargetViews,
   toastTargetResult,
+  useProjectDomain,
 } from "@/client/features/keyword-targets/keywordTargetQueries";
+import { toTargetUrl } from "@/client/features/keyword-targets/targetUrls";
 import {
   refreshSavedKeywordMetrics,
   saveKeywords,
@@ -34,6 +36,7 @@ export function ImportKeywordsDialog({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const domain = useProjectDomain(projectId);
   const [text, setText] = useState("");
   const [tag, setTag] = useState("");
   const [fetchStats, setFetchStats] = useState(true);
@@ -66,7 +69,10 @@ export function ImportKeywordsDialog({
           await setKeywordTargets({
             data: {
               projectId,
-              set: input.targets.slice(i, i + SAVE_CHUNK_SIZE),
+              set: input.targets.slice(i, i + SAVE_CHUNK_SIZE).map((row) => ({
+                ...row,
+                targetUrl: toTargetUrl(row.targetUrl, domain),
+              })),
             },
           }),
         );

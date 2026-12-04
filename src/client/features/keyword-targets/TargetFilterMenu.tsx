@@ -77,11 +77,13 @@ export function TargetFilterMenu({
             value={value ?? ""}
             onValueChange={(next: string) => onChange(next || undefined)}
           >
-            <DropdownMenuRadioItem value="">Any keyword</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="any">
+            <DropdownMenuRadioItem closeOnClick value="">
+              Any keyword
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem closeOnClick value="any">
               Has a target
             </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="none">
+            <DropdownMenuRadioItem closeOnClick value="none">
               No target
             </DropdownMenuRadioItem>
             {pages.length > 0 ? (

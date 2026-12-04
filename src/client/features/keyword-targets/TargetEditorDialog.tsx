@@ -141,7 +141,7 @@ export function TargetEditorDialog({
             The page that should rank for <b>{rows[0]?.keyword}</b>.
           </>
         ) : (
-          "Each keyword gets this page as its target. Primary flags and notes stay as they are."
+          "Each keyword gets this page as its target. Their notes are kept."
         )
       }
       onClose={onClose}

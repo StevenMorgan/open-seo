@@ -44,7 +44,7 @@ export function SavedKeywordsDock({
       </button>
       <button type="button" className="o-btn o-btn-quiet" onClick={onSetTarget}>
         <CrosshairIcon aria-hidden />
-        <span className="o-t">Set target page</span>
+        <span className="o-t">Set target</span>
       </button>
       {selectedRows.some((row) => row.target) ? (
         <button
