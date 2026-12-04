@@ -8,11 +8,15 @@ import {
 
 /** Date ranges offered by the Search Performance page. A deliberate subset of
  *  the GSC agent ranges (GSC_DATE_RANGES in searchAnalytics.ts); assignability
- *  to GscDateRange is compiler-checked at the resolveDateRange call site. */
+ *  to GscDateRange is compiler-checked at the resolveDateRange call site.
+ *  12 and 16 months are left out: Search Console keeps 16 months, so their
+ *  previous period, which the page compares everything with, isn't there in
+ *  full. */
 export const SEARCH_PERFORMANCE_RANGES = [
   "last_7_days",
   "last_28_days",
   "last_3_months",
+  "last_6_months",
 ] as const;
 
 /** Search Console reports the page offers. Discover and Google News have no

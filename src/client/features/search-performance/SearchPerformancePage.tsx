@@ -315,7 +315,8 @@ export function SearchPerformancePage({
                 filtered={filtered}
                 onClearFilters={clearFilters}
                 onWiden={
-                  search.range === "last_3_months"
+                  search.range === "last_3_months" ||
+                  search.range === "last_6_months"
                     ? undefined
                     : () =>
                         onSearchChange({
