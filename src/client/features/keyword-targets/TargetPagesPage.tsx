@@ -13,6 +13,7 @@ import {
 } from "@/client/components/optic";
 import { RANGE_LABELS } from "@/client/features/search-performance/ScopeBar";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import type { TimeGrouping } from "@/shared/time-grouping";
 import {
   getKeywordTargetGscCheck,
   getKeywordTargetRankCheck,
@@ -57,10 +58,15 @@ export function TargetPagesPage({
   projectId,
   range,
   onRangeChange,
+  grouping,
+  onGroupingChange,
 }: {
   projectId: string;
   range: SearchPerformanceDateRange;
   onRangeChange: (range: SearchPerformanceDateRange) => void;
+  /** A keyword chart's day, week or month, when someone has picked one. */
+  grouping: TimeGrouping | undefined;
+  onGroupingChange: (grouping: TimeGrouping) => void;
 }) {
   const targets = useQuery(keywordTargetsQueryOptions(projectId));
   const hasTargets = (targets.data?.targets.length ?? 0) > 0;
@@ -211,6 +217,8 @@ export function TargetPagesPage({
           projectId={projectId}
           row={opened}
           range={range}
+          grouping={grouping}
+          onGroupingChange={onGroupingChange}
           onEdit={() => {
             setEditing(opened);
             setOpened(null);

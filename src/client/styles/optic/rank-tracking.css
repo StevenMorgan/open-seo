@@ -1602,6 +1602,12 @@
 .o-area-rank-tracking .rt-pc-dot[data-out][data-device="mobile"] {
   box-shadow: inset 0 0 0 1.5px var(--rt-mobile);
 }
+/* A part week or month at the chart's edge. */
+.o-area-rank-tracking .rt-pc-dot[data-partial] {
+  box-sizing: border-box;
+  border: 1.5px dashed var(--rt-desktop);
+  background: var(--o-float-face);
+}
 .o-area-rank-tracking .rt-pc-dot[data-on] {
   width: 10px;
   height: 10px;

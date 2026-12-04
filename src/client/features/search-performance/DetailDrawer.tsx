@@ -18,6 +18,7 @@ import {
 } from "@/client/components/ui/sheet";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { safeHttpUrl } from "@/shared/safe-url";
+import type { TimeGrouping } from "@/shared/time-grouping";
 import type { getSearchPerformanceDetail } from "@/serverFunctions/searchPerformance";
 import { useSaveQueriesAsKeywords } from "./actions";
 import { Performance } from "./Performance";
@@ -33,6 +34,12 @@ import {
   type FilterInput,
 } from "./searchPerformanceQueries";
 import { TrackRankingsMenu } from "./TrackRankingsMenu";
+
+/** The page's day, week or month choice, which the drawer's chart shares. */
+type ChartGrouping = {
+  grouping: TimeGrouping | undefined;
+  onGroupingChange: (grouping: TimeGrouping) => void;
+};
 
 type RelatedRow = Extract<
   Awaited<ReturnType<typeof getSearchPerformanceDetail>>,
@@ -106,13 +113,15 @@ function DetailBody({
   filterInput,
   isWeb,
   onOpenRelated,
+  grouping,
+  onGroupingChange,
 }: {
   projectId: string;
   selection: DetailSelection;
   filterInput: FilterInput;
   isWeb: boolean;
   onOpenRelated: (selection: DetailSelection) => void;
-}) {
+} & ChartGrouping) {
   const query = useQuery(detailQueryOptions(projectId, selection, filterInput));
   const isQuery = selection.dimension === "query";
   const relatedDimension = isQuery ? "page" : "query";
@@ -163,6 +172,8 @@ function DetailBody({
         showPosition={isWeb}
         initialMetrics={isWeb ? ["clicks", "position"] : ["clicks"]}
         compact
+        grouping={grouping}
+        onGroupingChange={onGroupingChange}
       />
       {isWeb ? (
         <div className="sp-related">
@@ -238,7 +249,7 @@ function QueryActions({
 }
 
 /**
- * One query or page: its numbers and daily chart against the previous
+ * One query or page: its numbers and chart against the previous
  * period, and the pages that rank for the query (or the queries the page
  * ranks for). A related row opens in place, with a way back.
  */
@@ -248,13 +259,14 @@ function DrawerContent({
   filterInput,
   isWeb,
   periodLabel,
+  ...chartGrouping
 }: {
   projectId: string;
   selection: DetailSelection;
   filterInput: FilterInput;
   isWeb: boolean;
   periodLabel: string;
-}) {
+} & ChartGrouping) {
   const [trail, setTrail] = useState<DetailSelection[]>([]);
   const shown = trail.at(-1) ?? selection;
   const previous =
@@ -322,6 +334,7 @@ function DrawerContent({
           filterInput={filterInput}
           isWeb={isWeb}
           onOpenRelated={(next) => setTrail((current) => [...current, next])}
+          {...chartGrouping}
         />
       </div>
       {shown.dimension === "query" ? (
@@ -338,6 +351,7 @@ export function DetailDrawer({
   isWeb,
   periodLabel,
   onClose,
+  ...chartGrouping
 }: {
   projectId: string;
   selection: DetailSelection | null;
@@ -346,7 +360,7 @@ export function DetailDrawer({
   /** "Last 28 days" */
   periodLabel: string;
   onClose: () => void;
-}) {
+} & ChartGrouping) {
   // Focus starts on the drawer, not on a metric toggle inside it.
   const focusRef = useRef<HTMLDivElement>(null);
   // The last item stays in the drawer while it slides closed.
@@ -375,6 +389,7 @@ export function DetailDrawer({
             filterInput={filterInput}
             isWeb={isWeb}
             periodLabel={periodLabel}
+            {...chartGrouping}
           />
         ) : null}
       </SheetContent>

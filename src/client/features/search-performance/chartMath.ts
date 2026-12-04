@@ -1,3 +1,8 @@
+import {
+  isPartial,
+  type Period,
+  type TimeGrouping,
+} from "@/shared/time-grouping";
 import type { MetricKey } from "./metrics";
 
 /* Dates, scales and paths for the performance chart. */
@@ -15,6 +20,58 @@ export function formatDay(date: string, weekday = false) {
 /** "Oct 31 – Nov 27" */
 export function formatPeriod(start: string, end: string) {
   return `${formatDay(start)} – ${formatDay(end)}`;
+}
+
+function formatMonth(date: string, month: "short" | "long") {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month,
+    year: "numeric",
+  });
+}
+
+/** The chart's grouping control. */
+export const GROUPINGS: { value: TimeGrouping; label: string }[] = [
+  { value: "day", label: "Daily" },
+  { value: "week", label: "Weekly" },
+  { value: "month", label: "Monthly" },
+];
+
+/** A chart point on the axis: "Nov 18" for a day or a week (its first day),
+ *  "Nov 2026" for a month. */
+export function formatAxisPoint(date: string, grouping: TimeGrouping) {
+  return grouping === "month" ? formatMonth(date, "short") : formatDay(date);
+}
+
+/**
+ * A chart point's dates in full: "Tue, Nov 18" for a day, "Nov 17 – 23" for
+ * a week, "November 2026" for a whole month. A part week or month gives the
+ * days it covers.
+ */
+export function formatPoint(
+  point: { date: string; period?: Period },
+  short = false,
+) {
+  const { period } = point;
+  if (!period || period.days === 1) return formatDay(point.date, !short);
+  const sameMonth = period.start.slice(0, 7) === period.end.slice(0, 7);
+  const monthEnd =
+    new Date(
+      Date.parse(`${period.end}T00:00:00Z`) + 86_400_000,
+    ).getUTCDate() === 1;
+  if (sameMonth && period.start.endsWith("-01") && monthEnd)
+    return formatMonth(period.start, short ? "short" : "long");
+  const end = sameMonth
+    ? String(Number(period.end.slice(8)))
+    : formatDay(period.end);
+  return `${formatDay(period.start)} – ${end}`;
+}
+
+/** "3 of 7 days" for a part week or month; null for a whole one. */
+export function partialNote(period: Period | undefined) {
+  return period && isPartial(period)
+    ? `${period.days} of ${period.length} days`
+    : null;
 }
 
 function niceStep(raw: number) {
@@ -65,6 +122,27 @@ export function linePath(points: ({ x: number; y: number } | null)[]) {
     d += `${d ? "L" : "M"}${point.x.toFixed(1)} ${point.y.toFixed(1)}`;
   }
   return d;
+}
+
+/**
+ * A line in two parts: through the whole weeks or months, and the faint
+ * segments out to a part week or month (only the first and last point can
+ * be one).
+ */
+export function splitPartialEnds(
+  points: ({ x: number; y: number } | null)[],
+  partial: boolean[],
+) {
+  return {
+    whole: linePath(points.filter((_, index) => !partial[index])),
+    ends: partial
+      .flatMap((part, index) =>
+        part
+          ? [linePath([points[index], points[index === 0 ? 1 : index - 1]])]
+          : [],
+      )
+      .join(""),
+  };
 }
 
 /** The area under a line, down to the baseline. */

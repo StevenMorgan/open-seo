@@ -1,6 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { cn } from "cn";
-import { cssVars, Switch } from "@/client/components/optic";
+import { cssVars, Seg, Switch } from "@/client/components/optic";
+import {
+  defaultGrouping,
+  isPartial,
+  type TimeGrouping,
+} from "@/shared/time-grouping";
 import {
   Delta,
   hasValue,
@@ -9,7 +14,9 @@ import {
   type MetricKey,
   type Totals,
 } from "./metrics";
-import { formatPeriod } from "./chartMath";
+import type { Day } from "./ChartTip";
+import { formatPeriod, GROUPINGS, partialNote } from "./chartMath";
+import { groupTrend } from "./groupTrend";
 import { PerformanceChart } from "./PerformanceChart";
 import type { Report } from "./SearchPerformanceColumns";
 
@@ -88,7 +95,7 @@ function MetricTiles({
   );
 }
 
-function chartTitle(active: MetricKey[]) {
+function chartTitle(active: MetricKey[], grouping: TimeGrouping) {
   const nouns = METRICS.filter((metric) => active.includes(metric.key)).map(
     (metric) => metric.noun,
   );
@@ -96,12 +103,27 @@ function chartTitle(active: MetricKey[]) {
     nouns.length <= 1
       ? nouns[0]
       : `${nouns.slice(0, -1).join(", ")} and ${nouns.at(-1)}`;
-  return `Daily ${list}`;
+  const label = GROUPINGS.find((option) => option.value === grouping)?.label;
+  return `${label} ${list}`;
+}
+
+/** Says which end of the chart is a part week or month, and how short. */
+function partialHint(trend: Day[], grouping: TimeGrouping) {
+  const first = trend[0]?.period;
+  const last = trend.at(-1)?.period;
+  const firstPartial = first ? isPartial(first) : false;
+  const lastPartial = last && trend.length > 1 ? isPartial(last) : false;
+  if (firstPartial && lastPartial)
+    return `First and last ${grouping}s are partial`;
+  if (lastPartial) return `Last ${grouping} has ${partialNote(last)}`;
+  if (firstPartial) return `First ${grouping} has ${partialNote(first)}`;
+  return null;
 }
 
 /**
- * Totals and the daily chart for one scope: the whole report on the page, or
- * one query or page in the drawer.
+ * Totals and the chart for one scope: the whole report on the page, or one
+ * query or page in the drawer. The chart reads by day, week or month; with no
+ * choice made, daily up to about three months and weekly beyond.
  */
 export function Performance({
   totals,
@@ -111,6 +133,8 @@ export function Performance({
   showPosition,
   initialMetrics = ["clicks"],
   compact = false,
+  grouping: chosen,
+  onGroupingChange,
 }: {
   totals: Totals;
   prevTotals: Totals;
@@ -121,6 +145,9 @@ export function Performance({
   initialMetrics?: MetricKey[];
   /** The drawer's narrower version. */
   compact?: boolean;
+  /** Day, week or month per point, when someone has picked one. */
+  grouping?: TimeGrouping;
+  onGroupingChange: (grouping: TimeGrouping) => void;
 }) {
   const [picked, setPicked] = useState<MetricKey[]>(initialMetrics);
   const [compare, setCompare] = useState(true);
@@ -141,6 +168,13 @@ export function Performance({
   const prevFirst = prevTrend[0]?.date;
   const prevLast = prevTrend.at(-1)?.date;
   const noData = totals.impressions === 0 && prevTotals.impressions === 0;
+  const grouping =
+    chosen ?? (first && last ? defaultGrouping(first, last) : "day");
+  const grouped = useMemo(
+    () => groupTrend(trend, prevTrend, grouping),
+    [trend, prevTrend, grouping],
+  );
+  const hint = partialHint(grouped.trend, grouping);
 
   return (
     <>
@@ -154,7 +188,10 @@ export function Performance({
       />
       <div className="sp-chart-wrap">
         <div className="sp-chart-head">
-          <h3 className="o-sub-title">{chartTitle(metrics)}</h3>
+          <h3 className="o-sub-title">
+            {chartTitle(metrics, grouping)}
+            {hint && !noData ? <span className="o-hint">{hint}</span> : null}
+          </h3>
           {compare && !noData && first && last && prevFirst && prevLast ? (
             <span className="sp-legend" aria-hidden>
               <span>
@@ -168,6 +205,15 @@ export function Performance({
             </span>
           ) : null}
           <span className="o-grow" />
+          {noData ? null : (
+            <Seg
+              label="Group the chart by"
+              size="sm"
+              value={grouping}
+              onChange={onGroupingChange}
+              options={GROUPINGS}
+            />
+          )}
           {noData ? null : (
             <label className="sp-compare">
               <span>Previous period</span>
@@ -185,11 +231,12 @@ export function Performance({
           </div>
         ) : (
           <PerformanceChart
-            trend={trend}
-            prevTrend={prevTrend}
+            trend={grouped.trend}
+            prevTrend={grouped.prevTrend}
             metrics={metrics}
             compare={compare}
-            label={chartTitle(metrics)}
+            grouping={grouping}
+            label={chartTitle(metrics, grouping)}
             height={compact ? 180 : 220}
           />
         )}
