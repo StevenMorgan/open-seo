@@ -1,5 +1,6 @@
 export * from "./app.schema";
 export * from "./project-context.schema";
+export * from "./keyword-targets.schema";
 export * from "./reports.schema";
 export * from "./report-templates.schema";
 export * from "./audit.schema";

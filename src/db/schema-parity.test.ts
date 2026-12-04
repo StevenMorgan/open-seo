@@ -7,6 +7,7 @@ import { sort } from "remeda";
 import { describe, expect, it } from "vitest";
 import * as sqliteApp from "./app.schema";
 import * as sqliteProjectContext from "./project-context.schema";
+import * as sqliteKeywordTargets from "./keyword-targets.schema";
 import * as sqliteReports from "./reports.schema";
 import * as sqliteReportTemplates from "./report-templates.schema";
 import * as sqliteAudit from "./audit.schema";
@@ -20,6 +21,7 @@ import * as sqliteAiVisibility from "./ai-visibility.schema";
 import * as sqliteLocalSeo from "./local-seo.schema";
 import * as pgApp from "./pg/app.schema";
 import * as pgProjectContext from "./pg/project-context.schema";
+import * as pgKeywordTargets from "./pg/keyword-targets.schema";
 import * as pgReports from "./pg/reports.schema";
 import * as pgReportTemplates from "./pg/report-templates.schema";
 import * as pgAudit from "./pg/audit.schema";
@@ -155,6 +157,7 @@ function checkNames(table: Table, dialect: Dialect): string[] {
 const sqliteAppTables = tablesFrom(
   sqliteApp,
   sqliteProjectContext,
+  sqliteKeywordTargets,
   sqliteReports,
   sqliteReportTemplates,
   sqliteAudit,
@@ -169,6 +172,7 @@ const sqliteAppTables = tablesFrom(
 const pgAppTables = tablesFrom(
   pgApp,
   pgProjectContext,
+  pgKeywordTargets,
   pgReports,
   pgReportTemplates,
   pgAudit,
