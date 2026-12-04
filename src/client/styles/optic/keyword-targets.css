@@ -87,3 +87,47 @@
 .kt-url {
   overflow-wrap: anywhere;
 }
+
+/* ─── The position chart's checkpoints and flagged days (PositionChart) ─── */
+.o-area-rank-tracking .rt-pc-mark {
+  stroke: var(--o-accent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.8;
+}
+.o-area-rank-tracking .rt-pc-mark-tag {
+  position: absolute;
+  top: -5px;
+  z-index: 2;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 1px;
+  background: var(--o-accent);
+  transform: rotate(45deg);
+}
+.o-area-rank-tracking .rt-pc-dot[data-flag] {
+  background: var(--o-warn);
+  box-shadow: 0 0 0 2px var(--o-float-face);
+}
+.o-area-rank-tracking.rt-pc-tip li.rt-pc-tip-note {
+  grid-template-columns: 12px minmax(0, 1fr);
+  align-items: start;
+  margin-top: 2px;
+  line-height: 16px;
+}
+.o-area-rank-tracking.rt-pc-tip li .rt-pc-tip-mark,
+.o-area-rank-tracking.rt-pc-tip li .rt-pc-tip-flag {
+  width: 7px;
+  height: 7px;
+  margin: 4px 0 0 2px;
+  border-radius: 1px;
+  background: var(--o-accent);
+  transform: rotate(45deg);
+}
+.o-area-rank-tracking.rt-pc-tip li .rt-pc-tip-flag {
+  border-radius: 50%;
+  background: var(--o-warn);
+  transform: none;
+}

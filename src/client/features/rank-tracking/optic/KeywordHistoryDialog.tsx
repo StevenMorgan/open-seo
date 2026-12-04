@@ -8,6 +8,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/client/components/ui/dialog";
+import { useCheckpointMarkers } from "@/client/features/keyword-targets/useCheckpointMarkers";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 import { getRankKeywordHistory } from "@/serverFunctions/rank-tracking";
 import { googleSerpUrl } from "@/shared/google-serp-url";
@@ -103,6 +104,7 @@ function HistoryBody({
       }),
   });
   const points = useMemo(() => historyQuery.data ?? [], [historyQuery.data]);
+  const markers = useCheckpointMarkers(projectId, row.target?.url);
   const trackedDevices: Device[] =
     config.devices === "both" ? ["desktop", "mobile"] : [config.devices];
   const chartPoints = useMemo<PositionPoint[]>(
@@ -258,6 +260,7 @@ function HistoryBody({
             depth={config.serpDepth}
             devices={trackedDevices}
             label={`Google position for ${row.keyword} over time`}
+            markers={markers}
           />
         )}
       </section>

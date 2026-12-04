@@ -8,7 +8,14 @@ export type PositionPoint = {
   /** ms */
   t: number;
   position: number | null;
+  /** A note that marks the point, e.g. another page ranked above it. */
+  flag?: string;
 };
+
+/** A dated event drawn across the chart, e.g. a site change (checkpoint). */
+export type ChartMarker = { t: number; label: string };
+
+const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 const H = 220;
 const PAD_TOP = 10;
@@ -50,11 +57,16 @@ export function PositionChart({
   depth,
   devices,
   label,
+  markers = [],
+  seriesLabel = deviceLabel,
 }: {
   points: PositionPoint[];
   depth: number;
   devices: Device[];
   label: string;
+  markers?: ChartMarker[];
+  /** The tooltip's name for a series; the device by default. */
+  seriesLabel?: (device: Device) => string;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [hoverT, setHoverT] = useState<number | null>(null);
@@ -111,6 +123,11 @@ export function PositionChart({
 
   const showDots = times.length <= 60;
   const hovered = hoverT === null ? [] : points.filter((p) => p.t === hoverT);
+  const shownMarkers = markers.filter((m) => m.t >= t0 && m.t <= t1);
+  const hoveredMarkers =
+    hoverT === null
+      ? []
+      : shownMarkers.filter((m) => dayOf(m.t) === dayOf(hoverT));
 
   const onMove = (clientX: number) => {
     const box = boxRef.current?.querySelector(".rt-pc-plot");
@@ -208,6 +225,16 @@ export function PositionChart({
               y2={H}
             />
           ) : null}
+          {shownMarkers.map((m) => (
+            <line
+              key={`${m.t}-${m.label}`}
+              className="rt-pc-mark"
+              x1={x(m.t)}
+              x2={x(m.t)}
+              y1="0"
+              y2={H}
+            />
+          ))}
           {series.map((s) => (
             <g key={s.device} data-device={s.device}>
               <path className="rt-pc-line" d={s.solid} />
@@ -218,11 +245,12 @@ export function PositionChart({
         {/* Dots are HTML, so they stay round however the plot stretches. */}
         {series.map((s) =>
           s.own.map((p) =>
-            showDots || p.t === hoverT ? (
+            showDots || p.t === hoverT || p.flag ? (
               <i
                 key={`${s.device}-${p.t}`}
                 className="rt-pc-dot"
                 data-device={s.device}
+                data-flag={p.flag ? "" : undefined}
                 data-out={p.position === null ? "" : undefined}
                 data-on={p.t === hoverT ? "" : undefined}
                 style={{ left: `${x(p.t) / 10}%`, top: y(p.position) }}
@@ -230,6 +258,14 @@ export function PositionChart({
             ) : null,
           ),
         )}
+        {shownMarkers.map((m) => (
+          <i
+            key={`${m.t}-${m.label}`}
+            className="rt-pc-mark-tag"
+            style={{ left: `${x(m.t) / 10}%` }}
+            title={`${longDate(m.t)}: ${m.label}`}
+          />
+        ))}
       </div>
       <div className="rt-pc-x" aria-hidden>
         {xTicks.map((t, i) => (
@@ -266,7 +302,7 @@ export function PositionChart({
                       return (
                         <li key={device}>
                           <i data-device={device} />
-                          <span>{deviceLabel(device)}</span>
+                          <span>{seriesLabel(device)}</span>
                           <b>
                             {!p
                               ? "–"
@@ -277,6 +313,20 @@ export function PositionChart({
                         </li>
                       );
                     })}
+                    {hovered
+                      .filter((p) => p.flag)
+                      .map((p) => (
+                        <li key={`flag-${p.device}`} className="rt-pc-tip-note">
+                          <i className="rt-pc-tip-flag" />
+                          {p.flag}
+                        </li>
+                      ))}
+                    {hoveredMarkers.map((m) => (
+                      <li key={`mark-${m.label}`} className="rt-pc-tip-note">
+                        <i className="rt-pc-tip-mark" />
+                        {m.label}
+                      </li>
+                    ))}
                   </ul>
                 </>
               ) : null}
