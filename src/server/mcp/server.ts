@@ -77,6 +77,17 @@ import {
   updateProjectContextTool,
 } from "@/server/mcp/tools/project-context";
 import { listSavedKeywordsTool } from "@/server/mcp/tools/list-saved-keywords";
+import {
+  listKeywordTargetsTool,
+  setKeywordTargetsTool,
+} from "@/server/mcp/tools/keyword-target-tools";
+import { checkKeywordTargetsTool } from "@/server/mcp/tools/check-keyword-targets";
+import {
+  deleteCheckpointTool,
+  listCheckpointsTool,
+  saveCheckpointTool,
+  setKeywordTargetExclusionsTool,
+} from "@/server/mcp/tools/checkpoint-tools";
 import { removeSavedKeywordsTool } from "@/server/mcp/tools/remove-saved-keywords";
 import { updateAiResearchKeywordsTool } from "@/server/mcp/tools/update-ai-research-keywords";
 import {
@@ -271,6 +282,13 @@ export function registerOpenSeoTools(
   register(getSuggestedKeywordsTool);
   register(researchKeywordsTool);
   register(saveKeywordsTool);
+  register(listKeywordTargetsTool);
+  register(setKeywordTargetsTool);
+  register(checkKeywordTargetsTool);
+  register(listCheckpointsTool);
+  register(saveCheckpointTool);
+  register(deleteCheckpointTool);
+  register(setKeywordTargetExclusionsTool);
   register(getDomainOverviewTool);
   register(getDomainKeywordSuggestionsTool);
   register(getBacklinksOverviewTool);

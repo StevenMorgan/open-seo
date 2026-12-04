@@ -43,6 +43,17 @@ import {
   runSiteAuditTool,
 } from "@/server/mcp/tools/site-audit-tools";
 import { listSavedKeywordsTool } from "@/server/mcp/tools/list-saved-keywords";
+import {
+  buildSetKeywordTargetsTool,
+  listKeywordTargetsTool,
+} from "@/server/mcp/tools/keyword-target-tools";
+import { checkKeywordTargetsTool } from "@/server/mcp/tools/check-keyword-targets";
+import {
+  buildSaveCheckpointTool,
+  buildSetKeywordTargetExclusionsTool,
+  deleteCheckpointTool,
+  listCheckpointsTool,
+} from "@/server/mcp/tools/checkpoint-tools";
 import { removeSavedKeywordsTool } from "@/server/mcp/tools/remove-saved-keywords";
 import { updateAiResearchKeywordsTool } from "@/server/mcp/tools/update-ai-research-keywords";
 import { buildUpdateProjectContextTool } from "@/server/mcp/tools/project-context";
@@ -321,6 +332,15 @@ export function buildSamMcpTools(
     get_suggested_keywords: adaptTool(getSuggestedKeywordsTool),
     research_keywords: adaptTool(researchKeywordsTool),
     save_keywords: adaptTool(saveKeywordsTool),
+    list_keyword_targets: adaptTool(listKeywordTargetsTool),
+    set_keyword_targets: adaptTool(buildSetKeywordTargetsTool("sam")),
+    check_keyword_targets: adaptTool(checkKeywordTargetsTool),
+    list_checkpoints: adaptTool(listCheckpointsTool),
+    save_checkpoint: adaptTool(buildSaveCheckpointTool("sam")),
+    delete_checkpoint: adaptTool(deleteCheckpointTool),
+    set_keyword_target_exclusions: adaptTool(
+      buildSetKeywordTargetExclusionsTool("sam"),
+    ),
     get_domain_overview: adaptTool(getDomainOverviewTool),
     get_domain_keyword_suggestions: adaptTool(getDomainKeywordSuggestionsTool),
     get_backlinks_overview: adaptTool(getBacklinksOverviewTool),
