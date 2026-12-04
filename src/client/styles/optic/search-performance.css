@@ -340,6 +340,14 @@
 .o-area-search-performance .sp-dot.sp-prev {
   opacity: 0.6;
 }
+/* A part week or month at either end: faint, with a broken ring. */
+.o-area-search-performance .sp-line.sp-part {
+  opacity: 0.4;
+}
+.o-area-search-performance .sp-dot.sp-part {
+  stroke-width: 1.5;
+  stroke-dasharray: 2 1.5;
+}
 .o-area-search-performance .sp-chart-empty {
   display: grid;
   place-content: center;
@@ -373,6 +381,12 @@
   font-size: var(--o-t-xs);
   line-height: 16px;
   color: var(--o-ink-2);
+}
+.o-area-search-performance.sp-tip .sp-tip-part {
+  margin-top: 4px;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  color: var(--o-ink-3);
 }
 .o-area-search-performance.sp-tip .sp-tip-row {
   display: grid;

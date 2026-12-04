@@ -1,12 +1,27 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PencilSimpleIcon, WarningIcon } from "@phosphor-icons/react";
-import { fmtInt, GlassDialog } from "@/client/components/optic";
+import { fmtInt, GlassDialog, Seg } from "@/client/components/optic";
 import {
   PositionChart,
+  type ChartMarker,
   type PositionPoint,
 } from "@/client/features/rank-tracking/optic/PositionChart";
+import {
+  formatPoint,
+  GROUPINGS,
+  partialNote,
+} from "@/client/features/search-performance/chartMath";
 import { getKeywordTargetDailySeries } from "@/serverFunctions/keywordTargets";
+import {
+  daysByPeriod,
+  defaultGrouping,
+  isPartial,
+  periodIndexOf,
+  periodsIn,
+  sumSearchDays,
+  type TimeGrouping,
+} from "@/shared/time-grouping";
 import type { SearchPerformanceDateRange } from "@/types/schemas/search-performance";
 import { keywordTargetsKey } from "./keywordTargetQueries";
 import { fmtPosition, fmtShare, type TargetGridRow } from "./targetPagesData";
@@ -16,21 +31,31 @@ import { useCheckpointMarkers } from "./useCheckpointMarkers";
 
 type KeywordRow = Extract<TargetGridRow, { kind: "keyword" }>;
 
+const NO_TARGET = { clicks: 0, impressions: 0, position: null };
+const dayMs = (date: string) => Date.parse(`${date}T00:00:00Z`);
+const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
+
 /**
  * One target keyword: its Search Console numbers for the period, the target
- * page's position day by day (days another page ranked higher are marked,
- * and checkpoints are drawn across), and the pages competing with it.
+ * page's position by day, week or month (points where another page ranked
+ * higher are marked, and checkpoints are drawn across, in the week or month
+ * they fall in), and the pages competing with it.
  */
 export function KeywordTargetDialog({
   projectId,
   row,
   range,
+  grouping: chosen,
+  onGroupingChange,
   onEdit,
   onClose,
 }: {
   projectId: string;
   row: KeywordRow;
   range: SearchPerformanceDateRange;
+  /** Day, week or month per point, when someone has picked one. */
+  grouping: TimeGrouping | undefined;
+  onGroupingChange: (grouping: TimeGrouping) => void;
   onEdit: () => void;
   onClose: () => void;
 }) {
@@ -42,23 +67,64 @@ export function KeywordTargetDialog({
         data: { projectId, keyword: target.keyword, dateRange: range },
       }),
   });
-  const markers = useCheckpointMarkers(projectId, target.url);
-  const days = useMemo(
-    () => (series.data?.ok ? series.data.days : []),
-    [series.data],
-  );
-  const points = useMemo<PositionPoint[]>(
+  const checkpoints = useCheckpointMarkers(projectId, target.url);
+  const data = series.data?.ok ? series.data : null;
+  const grouping =
+    chosen ?? (data ? defaultGrouping(data.startDate, data.endDate) : "day");
+  const periods = useMemo(
     () =>
-      days.map((day) => ({
+      data && grouping !== "day"
+        ? periodsIn(data.startDate, data.endDate, grouping)
+        : [],
+    [data, grouping],
+  );
+  const days = useMemo(() => data?.days ?? [], [data]);
+  const points = useMemo<PositionPoint[]>(() => {
+    if (grouping === "day")
+      return days.map((day) => ({
         device: "desktop",
-        t: Date.parse(`${day.date}T00:00:00Z`),
+        t: dayMs(day.date),
         position: day.target?.position ?? null,
         flag:
           day.otherPageAhead && day.bestOtherPage
             ? `Ranked higher: ${targetPath(day.bestOtherPage.url)} (${fmtPosition(day.bestOtherPage.position)})`
             : undefined,
-      })),
-    [days],
+      }));
+    // A week or month: the target page's position over its days, weighted
+    // by impressions, and how many of its days another page ranked higher.
+    const groups = daysByPeriod(periods, days);
+    return periods.flatMap((period, index) => {
+      const own = groups[index] ?? [];
+      if (own.length === 0) return [];
+      const { position } = sumSearchDays(
+        own.map((day) => day.target ?? NO_TARGET),
+      );
+      const ahead = own.filter((day) => day.otherPageAhead).length;
+      const note = partialNote(period);
+      return [
+        {
+          device: "desktop",
+          t: dayMs(period.start),
+          position: position === null ? null : Math.round(position * 10) / 10,
+          title: `${formatPoint({ date: period.start, period })}${note ? ` (${note})` : ""}`,
+          partial: isPartial(period),
+          flag:
+            ahead > 0
+              ? `Another page ranked higher on ${ahead} of ${own.length} ${own.length === 1 ? "day" : "days"} with data`
+              : undefined,
+        },
+      ];
+    });
+  }, [days, periods, grouping]);
+  // Grouped, a checkpoint sits on the week or month it falls in.
+  const markers = useMemo<ChartMarker[]>(
+    () =>
+      checkpoints.map((marker) => {
+        const index = periodIndexOf(periods, dayOf(marker.t));
+        const period = periods[index];
+        return period ? { ...marker, at: dayMs(period.start) } : marker;
+      }),
+    [checkpoints, periods],
   );
   const aheadDays = days.filter((day) => day.otherPageAhead).length;
 
@@ -116,7 +182,7 @@ export function KeywordTargetDialog({
         <section>
           <div className="o-sub-head">
             <h3 className="o-sub-title">
-              Target page position by day
+              Target page position by {grouping}
               {aheadDays > 0 ? (
                 <span className="o-hint">
                   Another page ranked higher on {aheadDays}{" "}
@@ -124,6 +190,13 @@ export function KeywordTargetDialog({
                 </span>
               ) : null}
             </h3>
+            <Seg
+              label="Group the chart by"
+              size="sm"
+              value={grouping}
+              onChange={onGroupingChange}
+              options={GROUPINGS}
+            />
           </div>
           <div className="o-area-rank-tracking">
             {series.isPending ? (
@@ -144,14 +217,16 @@ export function KeywordTargetDialog({
               </div>
             ) : points.length < 2 ? (
               <div className="o-chart-empty rt-chart-msg rt-pc-msg">
-                <span>Search Console has too few days for this keyword.</span>
+                <span>
+                  Search Console has too few {grouping}s for this keyword.
+                </span>
               </div>
             ) : (
               <PositionChart
                 points={points}
                 depth={100}
                 devices={["desktop"]}
-                label={`Target page position for ${target.keyword} by day`}
+                label={`Target page position for ${target.keyword} by ${grouping}`}
                 markers={markers}
                 seriesLabel={() => "Target page"}
                 laneLabel="None"

@@ -1,11 +1,15 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { cssVars } from "@/client/components/optic";
+import { isPartial, type TimeGrouping } from "@/shared/time-grouping";
 import { ChartTip, type Day } from "./ChartTip";
 import {
   areaPath,
-  formatDay,
+  formatAxisPoint,
   formatPeriod,
+  formatPoint,
   linePath,
+  partialNote,
+  splitPartialEnds,
   scaleFor,
   type Scale,
 } from "./chartMath";
@@ -18,16 +22,19 @@ const PAD_BOTTOM = 24;
 const AXIS_W = 40;
 
 /**
- * Daily performance as lines, each metric on its own scale so a small one
- * stays readable beside a large one. With one metric the value axis shows;
- * with the comparison on, the previous period is a dashed line of the same
- * colour. Hover or arrow keys show both periods' values in a glass tooltip.
+ * Performance by day, week or month as lines, each metric on its own scale so
+ * a small one stays readable beside a large one. With one metric the value
+ * axis shows; with the comparison on, the previous period is a dashed line of
+ * the same colour. A part week or month at either end is drawn faint with a
+ * ringed point, so a short last week doesn't read as a drop. Hover or arrow
+ * keys show both periods' values in a glass tooltip.
  */
 export function PerformanceChart({
   trend,
   prevTrend,
   metrics,
   compare,
+  grouping,
   label,
   height = 220,
 }: {
@@ -35,6 +42,7 @@ export function PerformanceChart({
   prevTrend: Day[];
   metrics: MetricKey[];
   compare: boolean;
+  grouping: TimeGrouping;
   label: string;
   height?: number;
 }) {
@@ -85,6 +93,9 @@ export function PerformanceChart({
       const value = day[key];
       return value == null ? null : { x: x(index), y: y(key, value) };
     });
+  const partial = trend.map((day) =>
+    day.period ? isPartial(day.period) : false,
+  );
 
   const bottom = PAD_TOP + plotH;
   const gridTicks = single
@@ -104,9 +115,10 @@ export function PerformanceChart({
     const rect = boxRef.current?.getBoundingClientRect();
     if (!rect) return;
     const tipW = 232;
-    // Its padding and date line, then a 20px row per metric (measured
-    // before the new day renders, so worked out rather than read).
-    const tipH = 42 + shown.length * 20;
+    // Its padding and date line, then a 20px row per metric and one for a
+    // part week's note (measured before the new day renders, so worked out
+    // rather than read).
+    const tipH = 42 + (shown.length + (partial[index] ? 1 : 0)) * 20;
     const px = rect.left + x(index);
     let tx = px + 14;
     if (tx + tipW > rect.right + 8) tx = px - tipW - 14;
@@ -133,8 +145,9 @@ export function PerformanceChart({
   const last = trend.at(-1)?.date;
 
   // What the tooltip shows, for screen readers stepping with the arrow keys.
+  const note = partialNote(day?.period);
   const spoken = day
-    ? `${formatDay(day.date, true)}: ${shown
+    ? `${formatPoint(day)}${note ? ` (${note})` : ""}: ${shown
         .map((metric) => {
           const value = day[metric.key];
           const prevValue = prevDay?.[metric.key];
@@ -156,7 +169,7 @@ export function PerformanceChart({
         role="img"
         aria-label={
           first && last
-            ? `${label}, ${formatPeriod(first, last)}${compare ? ", with the previous period dashed" : ""}. Use the arrow keys to read each day.`
+            ? `${label}, ${formatPeriod(first, trend.at(-1)?.period?.end ?? last)}${compare ? ", with the previous period dashed" : ""}. Use the arrow keys to read each ${grouping}.`
             : label
         }
         onKeyDown={(event) => {
@@ -238,7 +251,7 @@ export function PerformanceChart({
                   y={height - 6}
                   textAnchor={anchor}
                 >
-                  {formatDay(labelDay.date)}
+                  {formatAxisPoint(labelDay.date, grouping)}
                 </text>
               );
             })}
@@ -260,14 +273,28 @@ export function PerformanceChart({
                   />
                 ))
               : null}
-            {shown.map((metric) => (
-              <path
-                key={metric.key}
-                className="sp-line"
-                d={linePath(points(trend, metric.key))}
-                style={cssVars({ "--c": metric.color })}
-              />
-            ))}
+            {shown.map((metric) => {
+              const line = points(trend, metric.key);
+              const { whole, ends } = splitPartialEnds(line, partial);
+              return (
+                <g key={metric.key} style={cssVars({ "--c": metric.color })}>
+                  <path className="sp-line" d={whole} />
+                  <path className="sp-line sp-part" d={ends} />
+                  {/* A part week or month keeps a ringed point. */}
+                  {line.map((point, index) =>
+                    point && partial[index] && index !== active ? (
+                      <circle
+                        key={index}
+                        className="sp-dot sp-part"
+                        cx={point.x}
+                        cy={point.y}
+                        r={3}
+                      />
+                    ) : null,
+                  )}
+                </g>
+              );
+            })}
             {/* A lone day with a value needs a dot to be seen at all. */}
             {shown.map((metric) => {
               const valued = points(trend, metric.key).filter(Boolean);
@@ -329,6 +356,7 @@ export function PerformanceChart({
           prevDay={prevDay}
           metrics={shown}
           compare={compare}
+          grouping={grouping}
         />
       </div>
       <span className="o-sr" aria-live="polite">

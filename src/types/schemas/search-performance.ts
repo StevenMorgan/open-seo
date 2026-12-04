@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { GSC_BRANDED_CLASSIFICATIONS } from "@/shared/gsc";
+import { TIME_GROUPINGS } from "@/shared/time-grouping";
 import {
   optionalSearchPositiveIntParam,
   searchTextParam,
@@ -117,6 +118,8 @@ export const searchPerformanceSearchSchema = z.object({
   tab: z.enum(SEARCH_PERFORMANCE_TABS).optional().catch(undefined),
   type: z.enum(SEARCH_PERFORMANCE_TYPES).optional().catch(undefined),
   range: z.enum(SEARCH_PERFORMANCE_RANGES).optional().catch(undefined),
+  /** Day, week or month per chart point; unset follows the range. */
+  group: z.enum(TIME_GROUPINGS).optional().catch(undefined),
   device: z.enum(GSC_DEVICES).optional().catch(undefined),
   brand: z.enum(GSC_BRANDED_CLASSIFICATIONS).optional().catch(undefined),
   country: z.string().length(3).optional().catch(undefined),

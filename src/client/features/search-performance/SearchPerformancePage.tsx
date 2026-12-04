@@ -339,6 +339,8 @@ export function SearchPerformancePage({
                     trend={connected.trend}
                     prevTrend={connected.prevTrend}
                     showPosition={isWeb}
+                    grouping={search.group}
+                    onGroupingChange={(group) => onSearchChange({ group })}
                   />
                 </section>
                 <WhatMoved
@@ -390,6 +392,8 @@ export function SearchPerformancePage({
         filterInput={filterInput}
         isWeb={isWeb}
         periodLabel={`Last ${RANGE_LABELS[search.range ?? "last_28_days"]}`}
+        grouping={search.group}
+        onGroupingChange={(group) => onSearchChange({ group })}
         onClose={() => setDetail(null)}
       />
     </div>

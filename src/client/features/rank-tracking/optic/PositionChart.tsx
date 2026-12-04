@@ -10,12 +10,24 @@ export type PositionPoint = {
   position: number | null;
   /** A note that marks the point, e.g. another page ranked above it. */
   flag?: string;
+  /** The tooltip's heading; the point's date by default. A week or month
+   *  gives its dates here. */
+  title?: string;
+  /** A part week or month at the chart's edge, drawn as a ring. */
+  partial?: boolean;
 };
 
 /** A dated event drawn across the chart, e.g. a site change (checkpoint). */
-export type ChartMarker = { t: number; label: string };
+export type ChartMarker = {
+  t: number;
+  label: string;
+  /** Where to draw it when the chart's points are weeks or months: the point
+   *  of the period it falls in. Its own date (`t`) by default. */
+  at?: number;
+};
 
 const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
+const markAt = (m: ChartMarker) => m.at ?? m.t;
 
 const H = 220;
 const PAD_TOP = 10;
@@ -126,11 +138,13 @@ export function PositionChart({
 
   const showDots = times.length <= 60;
   const hovered = hoverT === null ? [] : points.filter((p) => p.t === hoverT);
-  const shownMarkers = markers.filter((m) => m.t >= t0 && m.t <= t1);
+  const shownMarkers = markers.filter(
+    (m) => markAt(m) >= t0 && markAt(m) <= t1,
+  );
   const hoveredMarkers =
     hoverT === null
       ? []
-      : shownMarkers.filter((m) => dayOf(m.t) === dayOf(hoverT));
+      : shownMarkers.filter((m) => dayOf(markAt(m)) === dayOf(hoverT));
 
   const onMove = (clientX: number) => {
     const box = boxRef.current?.querySelector(".rt-pc-plot");
@@ -232,8 +246,8 @@ export function PositionChart({
             <line
               key={`${m.t}-${m.label}`}
               className="rt-pc-mark"
-              x1={x(m.t)}
-              x2={x(m.t)}
+              x1={x(markAt(m))}
+              x2={x(markAt(m))}
               y1="0"
               y2={H}
             />
@@ -248,13 +262,14 @@ export function PositionChart({
         {/* Dots are HTML, so they stay round however the plot stretches. */}
         {series.map((s) =>
           s.own.map((p) =>
-            showDots || p.t === hoverT || p.flag ? (
+            showDots || p.t === hoverT || p.flag || p.partial ? (
               <i
                 key={`${s.device}-${p.t}`}
                 className="rt-pc-dot"
                 data-device={s.device}
                 data-flag={p.flag ? "" : undefined}
                 data-out={p.position === null ? "" : undefined}
+                data-partial={p.partial ? "" : undefined}
                 data-on={p.t === hoverT ? "" : undefined}
                 style={{ left: `${x(p.t) / 10}%`, top: y(p.position) }}
               />
@@ -265,7 +280,7 @@ export function PositionChart({
           <i
             key={`${m.t}-${m.label}`}
             className="rt-pc-mark-tag"
-            style={{ left: `${x(m.t) / 10}%` }}
+            style={{ left: `${x(markAt(m)) / 10}%` }}
             title={`${longDate(m.t)}: ${m.label}`}
           />
         ))}
@@ -298,7 +313,9 @@ export function PositionChart({
             >
               {hoverT !== null ? (
                 <>
-                  <span className="o-t-m">{longDate(hoverT)}</span>
+                  <span className="o-t-m">
+                    {hovered.find((p) => p.title)?.title ?? longDate(hoverT)}
+                  </span>
                   <ul>
                     {devices.map((device) => {
                       const p = hovered.find((h) => h.device === device);
@@ -327,7 +344,9 @@ export function PositionChart({
                     {hoveredMarkers.map((m) => (
                       <li key={`mark-${m.label}`} className="rt-pc-tip-note">
                         <i className="rt-pc-tip-mark" />
-                        {m.label}
+                        {m.at === undefined
+                          ? m.label
+                          : `${m.label} (${longDate(m.t)})`}
                       </li>
                     ))}
                   </ul>
