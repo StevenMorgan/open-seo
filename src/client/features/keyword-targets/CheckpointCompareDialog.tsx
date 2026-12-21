@@ -238,7 +238,7 @@ export function CheckpointCompareDialog({
                   gsc.after
                     ? `${gsc.after.startDate} to ${gsc.after.endDate}`
                     : "no days after yet"
-                }`
+                }${gsc.note ? ` · ${gsc.note}` : ""}`
               : "The same number of days on each side of the checkpoint"}
           </span>
           <Seg

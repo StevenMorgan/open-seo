@@ -71,6 +71,12 @@ type GscComparison =
        *  Console's lag cuts the after window short: the before window is
        *  shortened to match, so both sides cover the same number of days. */
       days: number;
+      /** True when Search Console's lag shortened both windows below the
+       *  requested length (days < windowDays). */
+      shortenedByLag: boolean;
+      /** Says why the windows are shorter than requested; only when
+       *  shortenedByLag is true. */
+      note?: string;
       before: GscWindow;
       /** Null when Search Console has no days after the checkpoint yet. */
       after: GscWindow | null;
@@ -99,6 +105,10 @@ function daysInWindow(window: GscWindow): number {
   );
 }
 
+function lagNote(days: number, windowDays: number): string {
+  return `Search Console's data lag cut the after window short, so both windows are ${days} days instead of the requested ${windowDays}.`;
+}
+
 async function compareGsc(
   projectId: string,
   checkpointDate: string,
@@ -115,6 +125,7 @@ async function compareGsc(
         }
       : null;
   const days = after ? daysInWindow(after) : windowDays;
+  const shortenedByLag = days < windowDays;
   const before = {
     startDate: shiftDate(checkpointDate, -days),
     endDate: shiftDate(checkpointDate, -1),
@@ -133,6 +144,8 @@ async function compareGsc(
   return {
     ok: true,
     days,
+    shortenedByLag,
+    ...(shortenedByLag ? { note: lagNote(days, windowDays) } : {}),
     before,
     after,
     keywords: targets.map((target) => {

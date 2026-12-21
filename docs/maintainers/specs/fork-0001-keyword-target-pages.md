@@ -133,7 +133,9 @@ stored; the existing integration's caching applies.
 A checkpoint is a dated note for the whole project or a list of pages. It is drawn as a marker on
 the rank-history chart and on a keyword's Search Console chart, and a check can be run "around" a
 checkpoint: the same window length before and after its date, for the keywords whose targets it
-covers (all of them when it covers the project).
+covers (all of them when it covers the project). When Search Console's lag cuts the after window
+short, the before window is shortened to match, and the result carries `shortenedByLag: true` and
+a `note` saying so (in the structured result, since some MCP clients show only that).
 
 ### Surfaces
 

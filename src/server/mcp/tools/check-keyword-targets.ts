@@ -135,11 +135,8 @@ async function runComparison(
     if (!comparison.gsc.ok) {
       lines.push(`Search Console: ${comparison.gsc.message}`);
     } else {
-      const { before, after, days } = comparison.gsc;
-      const shortened =
-        days < comparison.windowDays
-          ? ` Both windows are ${days} days: Search Console's data lag cut the after window short, so the before window was shortened to match.`
-          : "";
+      const { before, after, note } = comparison.gsc;
+      const shortened = note ? ` ${note}` : "";
       lines.push(
         `Search Console: before ${before.startDate}→${before.endDate}; after ${after ? `${after.startDate}→${after.endDate}` : "no data yet"}.${shortened}`,
         formatMcpTable(comparison.gsc.keywords.slice(0, CHECK_ROW_LIMIT), [

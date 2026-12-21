@@ -69,8 +69,39 @@ describe("comparison around a checkpoint", () => {
     expect(comparison.gsc).toMatchObject({
       ok: true,
       days: 14,
+      shortenedByLag: true,
+      note: "Search Console's data lag cut the after window short, so both windows are 14 days instead of the requested 28.",
       before: { startDate: "2026-11-04", endDate: "2026-11-17" },
       after: { startDate: "2026-11-18", endDate: "2026-12-01" },
     });
+  });
+
+  it("keeps the full window and adds no note when Search Console covers it", async () => {
+    await KeywordTargetService.setTargets(
+      project,
+      { set: [{ keyword: "valves", targetUrl: "openseo.so/valves" }] },
+      "user",
+    );
+    const { checkpoint } = await CheckpointService.saveCheckpoint(
+      project,
+      { date: "2026-10-01", label: "Earlier change" },
+      "user",
+    );
+
+    const comparison =
+      await CheckpointComparisonService.compareAroundCheckpoint(project, {
+        checkpointId: checkpoint.id,
+        source: "gsc",
+        windowDays: 28,
+      });
+
+    expect(comparison.gsc).toMatchObject({
+      ok: true,
+      days: 28,
+      shortenedByLag: false,
+      before: { startDate: "2026-09-03", endDate: "2026-09-30" },
+      after: { startDate: "2026-10-01", endDate: "2026-10-28" },
+    });
+    expect(comparison.gsc).not.toHaveProperty("note");
   });
 });
